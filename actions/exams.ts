@@ -6,6 +6,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getStudentAttendancePercent } from "@/lib/data/attendance";
+import { attemptDeadlineMs, isAttemptExpired } from "@/lib/exams/timing";
 
 export interface ExamActionState {
   error?: string;
@@ -55,14 +56,37 @@ async function courseIdOfExam(examId: string) {
 /* Instructor / admin: build exams                                     */
 /* ------------------------------------------------------------------ */
 
-const examSchema = z.object({
-  title_en: z.string().trim().min(2, "Required"),
-  title_ar: z.string().trim().min(2, "مطلوب"),
-  duration_minutes: z.coerce.number().int().min(1).max(600),
-  passing_score_percent: z.coerce.number().min(0).max(100),
-  attendance_requirement_percent: z.coerce.number().min(0).max(100),
-  max_attempts: z.coerce.number().int().min(1).max(20),
-});
+// Error messages are stable codes; the builder UI maps them to bilingual text.
+const examSchema = z
+  .object({
+    title_en: z.string().trim().min(2, "required").max(200, "tooLong"),
+    title_ar: z.string().trim().min(2, "required").max(200, "tooLong"),
+    time_mode: z.enum(["timed", "untimed"]),
+    duration_minutes: z.string().optional(),
+    passing_score_percent: z.coerce.number("range").min(0, "range").max(100, "range"),
+    attendance_requirement_percent: z.coerce.number("range").min(0, "range").max(100, "range"),
+    max_attempts: z.coerce.number("range").int("range").min(1, "range").max(20, "range"),
+  })
+  .superRefine((v, ctx) => {
+    if (v.time_mode !== "timed") return;
+    const n = Number(v.duration_minutes);
+    if (!v.duration_minutes?.trim() || !Number.isInteger(n) || n < 1 || n > 600) {
+      ctx.addIssue({ code: "custom", path: ["duration_minutes"], message: "durationRange" });
+    }
+  });
+
+function examFields(d: z.infer<typeof examSchema>, formData: FormData) {
+  return {
+    title_en: d.title_en,
+    title_ar: d.title_ar,
+    // NULL = untimed: no countdown and no server deadline.
+    duration_minutes: d.time_mode === "timed" ? Number(d.duration_minutes) : null,
+    passing_score_percent: d.passing_score_percent,
+    attendance_requirement_percent: d.attendance_requirement_percent,
+    max_attempts: d.max_attempts,
+    counts_toward_certification: formData.get("counts_toward_certification") === "on",
+  };
+}
 
 export async function createExamAction(
   courseId: string,
@@ -78,12 +102,47 @@ export async function createExamAction(
   const admin = createServiceRoleClient();
   const { error } = await admin.from("exams").insert({
     course_id: courseId,
-    ...parsed.data,
-    counts_toward_certification: formData.get("counts_toward_certification") === "on",
+    ...examFields(parsed.data, formData),
     status: "draft",
   });
   if (error) {
     console.error("createExamAction failed", { code: error.code, message: error.message });
+    return { error: MSG.generic, fieldErrors: { _code: [error.code ?? "?"] } };
+  }
+  revalidatePath("/[locale]/app", "layout");
+  return { ok: true };
+}
+
+export async function updateExamAction(
+  examId: string,
+  _prev: ExamActionState,
+  formData: FormData
+): Promise<ExamActionState> {
+  const courseId = await courseIdOfExam(examId);
+  if (!courseId) return { error: MSG.generic };
+  const auth = await requireCourseManager(courseId);
+  if ("error" in auth) return { error: auth.error };
+
+  const parsed = examSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "invalidInput", fieldErrors: parsed.error.flatten().fieldErrors };
+
+  const admin = createServiceRoleClient();
+  const fields = examFields(parsed.data, formData);
+
+  // Changing the clock under a student who is mid-attempt would silently move their deadline.
+  const { data: current } = await admin.from("exams").select("duration_minutes").eq("id", examId).maybeSingle();
+  if (current && current.duration_minutes !== fields.duration_minutes) {
+    const { count } = await admin
+      .from("exam_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("exam_id", examId)
+      .eq("status", "in_progress");
+    if (count) return { error: "liveAttempts" };
+  }
+
+  const { error } = await admin.from("exams").update(fields).eq("id", examId);
+  if (error) {
+    console.error("updateExamAction failed", { code: error.code, message: error.message });
     return { error: MSG.generic, fieldErrors: { _code: [error.code ?? "?"] } };
   }
   revalidatePath("/[locale]/app", "layout");
@@ -193,8 +252,28 @@ export async function deleteExamAction(examId: string): Promise<void> {
 
 type Admin = ReturnType<typeof createServiceRoleClient>;
 
+const answersSchema = z.record(z.string().uuid(), z.string().max(2000));
+
+type GradeResult = { status: "graded"; score: number } | { status: "claimed" } | { status: "failed" };
+
+/** Puts a claimed attempt back to 'in_progress' (and drops any half-written answers) so it can be retried. */
+async function releaseAttempt(admin: Admin, attemptId: string) {
+  await admin.from("exam_answers").delete().eq("attempt_id", attemptId);
+  const { error } = await admin
+    .from("exam_attempts")
+    .update({ status: "in_progress" })
+    .eq("id", attemptId)
+    .eq("status", "submitted");
+  if (error) console.error("releaseAttempt failed", { code: error.code, message: error.message });
+}
+
 /** Grades server-side against correct answers the browser never receives. */
-async function gradeAttempt(admin: Admin, attemptId: string, examId: string, answers: Record<string, string>) {
+async function gradeAttempt(admin: Admin, attemptId: string, examId: string, rawAnswers: unknown): Promise<GradeResult> {
+  // Validate BEFORE claiming so bad input can never leave the attempt stuck.
+  const parsedAnswers = answersSchema.safeParse(rawAnswers);
+  if (!parsedAnswers.success) return { status: "failed" };
+  const answers = parsedAnswers.data;
+
   // Atomically claim the attempt so a double-click / retry can't grade (and insert answers) twice.
   const { data: claimed } = await admin
     .from("exam_attempts")
@@ -202,13 +281,21 @@ async function gradeAttempt(admin: Admin, attemptId: string, examId: string, ans
     .eq("id", attemptId)
     .eq("status", "in_progress")
     .select("id");
-  if (!claimed || claimed.length === 0) return null;
+  if (!claimed || claimed.length === 0) return { status: "claimed" };
 
-  const { data: questions } = await admin
+  const fail = async (what: string, err: { code?: string; message?: string } | null) => {
+    console.error(`gradeAttempt ${what} failed`, { code: err?.code, message: err?.message });
+    await releaseAttempt(admin, attemptId);
+    return { status: "failed" } as const;
+  };
+
+  const { data: questions, error: qErr } = await admin
     .from("exam_questions")
     .select("id, correct_answer, points")
     .eq("exam_id", examId);
-  const { data: exam } = await admin.from("exams").select("passing_score_percent").eq("id", examId).single();
+  if (qErr) return fail("questions", qErr);
+  const { data: exam, error: eErr } = await admin.from("exams").select("passing_score_percent").eq("id", examId).single();
+  if (eErr) return fail("exam", eErr);
 
   let total = 0;
   let earned = 0;
@@ -227,10 +314,13 @@ async function gradeAttempt(admin: Admin, attemptId: string, examId: string, ans
     };
   });
 
-  if (rows.length) await admin.from("exam_answers").insert(rows);
+  if (rows.length) {
+    const { error } = await admin.from("exam_answers").insert(rows);
+    if (error) return fail("answers insert", error);
+  }
 
   const score = total > 0 ? Math.round((earned / total) * 10000) / 100 : 0;
-  await admin
+  const { error: updErr } = await admin
     .from("exam_attempts")
     .update({
       status: "graded",
@@ -239,7 +329,8 @@ async function gradeAttempt(admin: Admin, attemptId: string, examId: string, ans
       passed: score >= Number(exam?.passing_score_percent ?? 100),
     })
     .eq("id", attemptId);
-  return score;
+  if (updErr) return fail("final update", updErr);
+  return { status: "graded", score };
 }
 
 export async function startAttemptAction(examId: string, locale: string): Promise<{ error?: string }> {
@@ -272,11 +363,12 @@ export async function startAttemptAction(examId: string, locale: string): Promis
     .eq("student_id", user.id);
   const list = attempts ?? [];
 
-  // Close out any attempt whose clock ran out without a submission (graded with whatever was saved: nothing).
+  // Close out any TIMED attempt whose clock ran out without a submission (graded with nothing saved).
+  // Untimed exams (duration_minutes = null) never expire: the student simply resumes.
   for (const a of list) {
-    if (a.status === "in_progress") {
-      const deadline = new Date(a.started_at).getTime() + exam.duration_minutes * 60_000 + 30_000;
-      if (deadline < now) await gradeAttempt(admin, a.id, examId, {});
+    if (a.status === "in_progress" && isAttemptExpired(a.started_at, exam.duration_minutes, now)) {
+      const closed = await gradeAttempt(admin, a.id, examId, {});
+      if (closed.status === "failed") return { error: MSG.generic };
     }
   }
 
@@ -328,12 +420,17 @@ export async function submitAttemptAction(
   if (attempt.status !== "in_progress") return { error: "alreadySubmitted" };
 
   const { data: exam } = await admin.from("exams").select("duration_minutes").eq("id", attempt.exam_id).single();
-  const deadline = new Date(attempt.started_at).getTime() + (exam?.duration_minutes ?? 0) * 60_000 + 30_000;
-  // Late submissions are graded as empty — the clock is enforced here, not in the browser.
-  const safeAnswers = Date.now() > deadline ? {} : answers;
+  // Timed: late submissions are graded as empty, the clock is enforced here, not in the browser.
+  // Untimed (null): no deadline at all.
+  const deadline = attemptDeadlineMs(attempt.started_at, exam?.duration_minutes);
+  const late = deadline !== null && Date.now() > deadline;
 
-  const score = await gradeAttempt(admin, attemptId, attempt.exam_id, safeAnswers);
-  if (score === null) return { error: "alreadySubmitted" };
+  const parsed = answersSchema.safeParse(answers);
+  if (!parsed.success) return { error: "invalidAnswers" };
+
+  const res = await gradeAttempt(admin, attemptId, attempt.exam_id, late ? {} : parsed.data);
+  if (res.status === "claimed") return { error: "alreadySubmitted" };
+  if (res.status === "failed") return { error: MSG.generic };
   revalidatePath("/[locale]/app", "layout");
-  return { score };
+  return { score: res.score };
 }

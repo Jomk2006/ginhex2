@@ -1,7 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { decodeJwtClaims } from "@/lib/auth/decode-claims";
-import { ROLE_HOME_PATH } from "@/types/domain";
 import { LOCALES, DEFAULT_LOCALE, type Locale } from "@/types/domain";
 
 // Handles the redirect back from both Google OAuth and Supabase email
@@ -25,11 +23,30 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/${locale}/sign-in?error=auth_callback_failed`);
   }
 
-  if (next) {
-    return NextResponse.redirect(`${origin}${next}`);
+  const safeNext = sameOriginLocalePath(next, origin);
+  if (safeNext) {
+    return NextResponse.redirect(safeNext);
   }
 
-  const claims = decodeJwtClaims(data.session.access_token);
-  const role = claims.user_role ?? "student";
-  return NextResponse.redirect(`${origin}/${locale}${ROLE_HOME_PATH[role]}`);
+  // /app resolves the real role from public.profiles (the JWT has no role claim
+  // unless the optional access-token hook is enabled), so instructors/admins
+  // signing in with Google land on their own home, not the student one.
+  return NextResponse.redirect(`${origin}/${locale}/app`);
+}
+
+/**
+ * Open-redirect guard: `next` is only honoured when it resolves to the same
+ * origin AND points inside a locale ("/ar/..." or "/en/..."). Rejects
+ * "@evil.com", ".evil.com", "//evil.com", "/\evil.com" and absolute URLs.
+ */
+function sameOriginLocalePath(next: string | null, origin: string): string | null {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return null;
+  try {
+    const url = new URL(next, origin);
+    if (url.origin !== origin) return null;
+    if (!/^\/(ar|en)(\/|$)/.test(url.pathname)) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
 }

@@ -45,7 +45,7 @@ export async function ExamsAdminView({
           {isAr ? result.course.title_ar : result.course.title_en}
         </h1>
       </div>
-      <ExamManager courseId={courseId} exams={exams} isAr={isAr} />
+      <ExamManager courseId={courseId} exams={exams} isAr={isAr} role={role} />
     </div>
   );
 }

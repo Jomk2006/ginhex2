@@ -21,6 +21,10 @@ export default async function CourseLearnPage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/sign-in`);
 
+  // Watermark code comes from the signed-in user's own profile, server-side;
+  // the client never supplies it.
+  const { data: profile } = await supabase.from("profiles").select("genhex_id").eq("id", user.id).maybeSingle();
+
   const { data: course } = await supabase.from("courses").select("id").eq("slug", slug).maybeSingle();
   if (!course) notFound();
 
@@ -82,7 +86,7 @@ export default async function CourseLearnPage({
   const materialsByLessonId = Object.fromEntries(materialsEntries);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-8">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="mb-4 flex justify-end">
         <Link href={`/app/student/courses/${slug}/exam`} className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted">
           {locale === "ar" ? "امتحانات الدورة" : "Course exams"}
@@ -94,6 +98,7 @@ export default async function CourseLearnPage({
         modules={playerModules}
         initialLessonId={initialLessonId}
         materialsByLessonId={materialsByLessonId}
+        genhexId={profile?.genhex_id ?? ""}
       />
     </div>
   );

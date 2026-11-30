@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale } from "next-intl";
+import { VideoFrame } from "@/components/learn/video-frame";
 
 /**
  * Renders a Google Drive-hosted video via Drive's own preview embed.
@@ -11,29 +12,36 @@ import { useLocale } from "next-intl";
  * the way the YouTube IFrame API does, so watch-time progress can't be
  * tracked the same way for Drive-hosted lessons. This is a real,
  * disclosed limitation, not something quietly skipped.
+ *
+ * Exit hot-zones: Drive's title bar and "pop-out / open in new window" button
+ * sit in a top strip of the preview; VideoFrame covers it with a transparent
+ * blocker (the strip is full-width because Drive mirrors its toolbar in RTL
+ * Google languages, so the pop-out may be at either corner). No `sandbox` is
+ * set here: Drive's viewer needs cookies/popups/forms in ways that could not be
+ * verified, so a sandbox could silently break playback.
  */
-export function GoogleDrivePlayer({ url }: { url: string }) {
+const DRIVE_TOP_BLOCKER_PX = 56;
+
+export function GoogleDrivePlayer({ url, genhexId }: { url: string; genhexId: string }) {
   const isAr = useLocale() === "ar";
   const embedUrl = toDrivePreviewUrl(url);
 
   if (!embedUrl) {
     return (
-      <div className="flex aspect-video w-full items-center justify-center rounded-lg bg-black text-sm text-white/60">
+      <div className="flex aspect-video w-full items-center justify-center rounded-lg bg-black px-4 text-center text-sm text-white/60">
         {isAr ? "رابط Google Drive غير صالح" : "Invalid Google Drive link"}
       </div>
     );
   }
 
   return (
-    <div className="aspect-video w-full overflow-hidden rounded-lg bg-black">
-      <iframe
-        src={embedUrl}
-        className="h-full w-full"
-        allow="autoplay"
-        allowFullScreen
-        title={isAr ? "فيديو الدرس" : "Lesson video"}
-      />
-    </div>
+    <VideoFrame
+      src={embedUrl}
+      title={isAr ? "فيديو الدرس" : "Lesson video"}
+      genhexId={genhexId}
+      allow="autoplay; encrypted-media; picture-in-picture"
+      topBlockerPx={DRIVE_TOP_BLOCKER_PX}
+    />
   );
 }
 

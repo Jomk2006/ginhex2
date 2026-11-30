@@ -42,17 +42,20 @@ export function StartExamButton({ examId, locale, disabled }: { examId: string; 
 export function ExamTaker({
   exam,
   attemptId,
-  startedAt,
+  remainingSeconds,
   isAr,
 }: {
   exam: StudentExam;
   attemptId: string;
-  startedAt: string;
+  /** Seconds left per the SERVER clock at render time; null = untimed (no countdown, no auto-submit). */
+  remainingSeconds: number | null;
   isAr: boolean;
 }) {
   const router = useRouter();
-  const deadline = new Date(startedAt).getTime() + exam.duration_minutes * 60_000;
-  const [secondsLeft, setSecondsLeft] = useState(() => Math.max(0, Math.round((deadline - Date.now()) / 1000)));
+  const timed = remainingSeconds !== null;
+  // Anchor to the server's remaining time so a wrong device clock can't shorten or extend the countdown.
+  const [deadline] = useState(() => (remainingSeconds === null ? null : Date.now() + remainingSeconds * 1000));
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(remainingSeconds);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -79,6 +82,7 @@ export function ExamTaker({
   });
 
   useEffect(() => {
+    if (deadline === null) return; // untimed: nothing to count down
     const id = setInterval(() => {
       const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
       setSecondsLeft(left);
@@ -90,8 +94,10 @@ export function ExamTaker({
     return () => clearInterval(id);
   }, [deadline]);
 
-  const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-  const ss = String(secondsLeft % 60).padStart(2, "0");
+  const left = secondsLeft ?? 0;
+  const hh = Math.floor(left / 3600);
+  const mm = String(Math.floor((left % 3600) / 60)).padStart(2, "0");
+  const ss = String(left % 60).padStart(2, "0");
   const answered = Object.keys(answers).length;
 
   return (
@@ -100,12 +106,24 @@ export function ExamTaker({
         <span className="text-sm text-muted-foreground">
           {answered}/{exam.questions.length} {isAr ? "تمت الإجابة" : "answered"}
         </span>
-        <span className={`font-mono text-lg font-semibold ${secondsLeft < 60 ? "text-destructive" : ""}`} aria-live="off">
-          {mm}:{ss}
-        </span>
+        {timed ? (
+          <span dir="ltr" className={`font-mono text-lg font-semibold ${left < 60 ? "text-destructive" : ""}`} aria-live="off">
+            {hh > 0 ? `${hh}:` : ""}
+            {mm}:{ss}
+          </span>
+        ) : (
+          <span className="text-sm font-medium text-muted-foreground">{isAr ? "بدون وقت محدد" : "No time limit"}</span>
+        )}
       </div>
 
       {error && <Alert variant="destructive">{isAr ? "لم يصل تسليمك. حاول مرة أخرى." : "Your answers didn't go through. Try submitting again."}</Alert>}
+      {answered < exam.questions.length && (
+        <p className="text-sm text-muted-foreground">
+          {isAr
+            ? `لم تجب على ${exam.questions.length - answered} سؤال بعد. الأسئلة غير المجابة تُحتسب خطأ.`
+            : `${exam.questions.length - answered} question(s) unanswered. Unanswered questions score zero.`}
+        </p>
+      )}
 
       {exam.questions.map((q, i) => {
         const choices = q.type === "true_false" ? ["true", "false"] : (q.options ?? []);

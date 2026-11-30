@@ -38,12 +38,15 @@ export function CoursePlayer({
   modules,
   initialLessonId,
   materialsByLessonId,
+  genhexId,
 }: {
   enrollmentId: string;
   courseSlug: string;
   modules: PlayerModule[];
   initialLessonId: string;
   materialsByLessonId: Record<string, ResolvedResource[]>;
+  /** Viewer's GENHEX code, read server-side from their profile; shown as the video watermark. */
+  genhexId: string;
 }) {
   const locale = useLocale();
   const isAr = locale === "ar";
@@ -58,10 +61,16 @@ export function CoursePlayer({
       )
   );
 
+  // YouTube lessons whose IFrame API failed to load (auto progress unavailable).
+  const [manualTrackIds, setManualTrackIds] = useState<Set<string>>(() => new Set());
+
   const activeLesson = flatLessons.find((l) => l.id === activeLessonId) ?? flatLessons[0];
   const activeIndex = flatLessons.findIndex((l) => l.id === activeLesson?.id);
   const prevLesson = activeIndex > 0 ? flatLessons[activeIndex - 1] : null;
   const nextLesson = activeIndex < flatLessons.length - 1 ? flatLessons[activeIndex + 1] : null;
+
+  const isDrive = activeLesson?.video_source === "google_drive" && !!activeLesson.drive_url;
+  const needsManualComplete = isDrive || (!!activeLesson && manualTrackIds.has(activeLesson.id));
 
   const completedCount = Object.values(progressState).filter((p) => p.isCompleted).length;
   const coursePercent = flatLessons.length > 0 ? Math.round((completedCount / flatLessons.length) * 100) : 0;
@@ -97,33 +106,19 @@ export function CoursePlayer({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
-      <div className="flex flex-col gap-4 lg:col-span-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-4 lg:gap-8">
+      <div className="flex min-w-0 flex-col gap-4 lg:col-span-3">
         {activeLesson.video_source === "google_drive" && activeLesson.drive_url ? (
-          <>
-            <GoogleDrivePlayer key={activeLesson.id} url={activeLesson.drive_url} />
-            {!progressState[activeLesson.id]?.isCompleted && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-fit"
-                onClick={() => reportProgress(activeLesson.id, activeLesson.duration_seconds)}
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                {isAr ? "تحديد كمكتمل" : "Mark as complete"}
-              </Button>
-            )}
-            <p className="text-xs text-muted-foreground">
-              {isAr
-                ? "فيديوهات Google Drive لا يمكن تتبّع وقت مشاهدتها تلقائيًا — حدّد الدرس كمكتمل يدويًا بعد المشاهدة."
-                : "Google Drive videos can't auto-track watch time — mark the lesson complete manually once you've watched it."}
-            </p>
-          </>
+          <GoogleDrivePlayer key={activeLesson.id} url={activeLesson.drive_url} genhexId={genhexId} />
         ) : (
           <YouTubePlayer
             key={activeLesson.id}
             youtubeVideoId={activeLesson.youtube_video_id ?? ""}
+            genhexId={genhexId}
             onProgress={(seconds) => reportProgress(activeLesson.id, seconds)}
+            onTrackingUnavailable={() =>
+              setManualTrackIds((prev) => new Set(prev).add(activeLesson.id))
+            }
           />
         )}
 
@@ -144,19 +139,48 @@ export function CoursePlayer({
           </p>
         </div>
 
-        <div className="flex items-center justify-between">
-          <Button
-            variant="outline"
-            disabled={!prevLesson}
-            onClick={() => prevLesson && setActiveLessonId(prevLesson.id)}
-          >
-            {isAr ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-            {isAr ? "السابق" : "Previous"}
-          </Button>
-          <Button disabled={!nextLesson} onClick={() => nextLesson && setActiveLessonId(nextLesson.id)}>
-            {isAr ? "التالي" : "Next"}
-            {isAr ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-          </Button>
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <Button
+              variant="outline"
+              className="min-h-11 flex-1 sm:flex-none"
+              disabled={!prevLesson}
+              onClick={() => prevLesson && setActiveLessonId(prevLesson.id)}
+            >
+              {isAr ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+              {isAr ? "السابق" : "Previous"}
+            </Button>
+            <Button
+              className="min-h-11 flex-1 sm:flex-none"
+              disabled={!nextLesson}
+              onClick={() => nextLesson && setActiveLessonId(nextLesson.id)}
+            >
+              {isAr ? "التالي" : "Next"}
+              {isAr ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            </Button>
+          </div>
+
+          {needsManualComplete && !progressState[activeLesson.id]?.isCompleted && (
+            <Button
+              variant="outline"
+              className="min-h-11 w-full sm:w-fit"
+              onClick={() => reportProgress(activeLesson.id, activeLesson.duration_seconds)}
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              {isAr ? "تحديد كمكتمل" : "Mark as complete"}
+            </Button>
+          )}
+          {needsManualComplete && (
+            <p className="text-xs text-muted-foreground">
+              {isDrive
+                ? isAr
+                  ? "فيديوهات Google Drive لا يمكن تتبّع وقت مشاهدتها تلقائيًا — حدّد الدرس كمكتمل يدويًا بعد المشاهدة."
+                  : "Google Drive videos can't auto-track watch time — mark the lesson complete manually once you've watched it."
+                : isAr
+                  ? "تعذّر تتبّع وقت المشاهدة تلقائيًا — حدّد الدرس كمكتمل يدويًا بعد المشاهدة."
+                  : "Watch time couldn't be tracked automatically — mark the lesson complete manually once you've watched it."}
+            </p>
+          )}
         </div>
 
         <MaterialsList key={`materials-${activeLesson.id}`} resources={materialsByLessonId[activeLesson.id] ?? []} />

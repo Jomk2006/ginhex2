@@ -563,7 +563,7 @@ export interface Database {
           course_id: string;
           title_en: string;
           title_ar: string;
-          duration_minutes: number;
+          duration_minutes: number | null;
           passing_score_percent: number;
           attendance_requirement_percent: number;
           max_attempts: number;
@@ -579,7 +579,7 @@ export interface Database {
           course_id: string;
           title_en: string;
           title_ar: string;
-          duration_minutes: number;
+          duration_minutes: number | null;
           passing_score_percent: number;
           attendance_requirement_percent?: number;
           max_attempts?: number;
@@ -591,7 +591,7 @@ export interface Database {
         Update: Partial<{
           title_en: string;
           title_ar: string;
-          duration_minutes: number;
+          duration_minutes: number | null;
           passing_score_percent: number;
           attendance_requirement_percent: number;
           max_attempts: number;
@@ -692,6 +692,7 @@ export interface Database {
         Args: { student_id: string; course_id: string };
         Returns: { eligible: boolean; qualifying_score: number | null }[];
       };
+      is_instructor_of: { Args: { p_course_id: string }; Returns: boolean };
       reorder_module: { Args: { p_module_id: string; p_direction: string }; Returns: undefined };
       reorder_lesson: { Args: { p_lesson_id: string; p_direction: string }; Returns: undefined };
       issue_certificate: { Args: { p_student_id: string; p_course_id: string }; Returns: string };

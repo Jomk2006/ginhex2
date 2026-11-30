@@ -6,6 +6,8 @@ Run these **in order** in Supabase → SQL Editor (each as its own run):
 2. `01_schema.sql` — creates all tables, functions, triggers, RLS policies, storage buckets/policies. Existing accounts get a profile automatically (backfill).
 3. `02_seed.sql` — default certificate template + makes **your** account admin. **Edit the email first.**
 
+Later migrations (apply in order, idempotent, safe to re-run): `04_enrollment_update_guard.sql`, `05_exam_untimed.sql` (makes `exams.duration_minutes` nullable: NULL = untimed, existing exams unchanged; behaviour test in `tests/05_exam_untimed.sql`, rolls back).
+
 After that, in the Supabase dashboard:
 - Authentication → Policies/Settings → turn on **Leaked password protection**.
 - (Optional) Authentication → Hooks → enable `custom_access_token_hook`. The app does **not** need it: roles are read from `profiles`.

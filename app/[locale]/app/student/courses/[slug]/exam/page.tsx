@@ -3,6 +3,7 @@ import { getLocale } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { getStudentExams, currentTimeMs } from "@/lib/data/exams";
 import { getStudentAttendancePercent } from "@/lib/data/attendance";
+import { isAttemptExpired, isTimed, secondsRemaining } from "@/lib/exams/timing";
 import { ExamTaker, StartExamButton } from "@/components/exams/exam-taker";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -39,14 +40,20 @@ export default async function StudentExamPage({ params }: { params: Promise<{ sl
 
   // An unexpired in-progress attempt takes over the whole page.
   for (const exam of exams) {
+    // Untimed attempts never expire; timed ones are live until deadline + grace.
     const live = exam.attempts.find(
-      (a) => a.status === "in_progress" && new Date(a.started_at).getTime() + exam.duration_minutes * 60_000 + 30_000 > now
+      (a) => a.status === "in_progress" && !isAttemptExpired(a.started_at, exam.duration_minutes, now)
     );
     if (live) {
       return (
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
           <h1 className="text-2xl font-semibold">{isAr ? exam.title_ar : exam.title_en}</h1>
-          <ExamTaker exam={exam} attemptId={live.id} startedAt={live.started_at} isAr={isAr} />
+          <ExamTaker
+            exam={exam}
+            attemptId={live.id}
+            remainingSeconds={secondsRemaining(live.started_at, exam.duration_minutes, now)}
+            isAr={isAr}
+          />
         </div>
       );
     }
@@ -87,8 +94,8 @@ export default async function StudentExamPage({ params }: { params: Promise<{ sl
               </div>
               <CardDescription>
                 {isAr
-                  ? `${exam.duration_minutes} دقيقة · ${exam.questions.length} سؤال · النجاح ${exam.passing_score_percent}% · متبقي ${Math.max(0, attemptsLeft)} محاولة`
-                  : `${exam.duration_minutes} min · ${exam.questions.length} questions · pass ${exam.passing_score_percent}% · ${Math.max(0, attemptsLeft)} attempt(s) left`}
+                  ? `${isTimed(exam.duration_minutes) ? `${exam.duration_minutes} دقيقة` : "بدون وقت محدد"} · ${exam.questions.length} سؤال · النجاح ${exam.passing_score_percent}% · متبقي ${Math.max(0, attemptsLeft)} محاولة`
+                  : `${isTimed(exam.duration_minutes) ? `${exam.duration_minutes} min` : "No time limit"} · ${exam.questions.length} questions · pass ${exam.passing_score_percent}% · ${Math.max(0, attemptsLeft)} attempt(s) left`}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3 text-sm">
