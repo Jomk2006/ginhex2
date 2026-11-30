@@ -560,3 +560,9 @@ button:not(:disabled):active, a[class*="inline-flex"]:active { transform: scale(
     radial-gradient(60rem 28rem at 50% 0, color-mix(in srgb, var(--genhex-cyan) 14%, transparent), transparent 70%),
     radial-gradient(40rem 24rem at 100% 100%, color-mix(in srgb, var(--genhex-cyan) 7%, transparent), transparent 70%);
 }
+
+/* Logo lockup: swap the mark/wordmark colours with the theme (see components/shared/logo.tsx). */
+.dark .gx-logo-light { display: none; }
+.dark .gx-logo-dark { display: block; }
+.gx-logo-hex { color: #00757C; }          /* AA on light surfaces */
+.dark .gx-logo-hex { color: #00B6BF; }

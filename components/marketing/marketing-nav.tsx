@@ -56,7 +56,7 @@ export function MarketingNav({ theme, account }: { theme: Theme; account: Accoun
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2.5 sm:px-6">
         <Link href="/">
-          <Logo height={48} />
+          <Logo height={40} onDark={onDarkHero} />
         </Link>
         <div className="flex items-center gap-2">
           <nav className="me-2 hidden items-center gap-1 sm:flex">

@@ -136,6 +136,12 @@ export function VideoFrame({
         setPseudoFs(false);
       } else if (el.requestFullscreen) {
         await el.requestFullscreen();
+        // Phones: watch in landscape. Best effort (unsupported on iOS/desktop).
+        try {
+          await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.("landscape");
+        } catch {
+          /* not supported / not allowed: ignore */
+        }
       } else if (el.webkitRequestFullscreen) {
         await el.webkitRequestFullscreen();
       } else {
@@ -166,11 +172,15 @@ export function VideoFrame({
     <div
       ref={wrapperRef}
       className={
-        isFull
-          ? "fixed inset-0 z-[100] h-dvh w-screen overflow-hidden bg-black"
-          : "relative aspect-video w-full min-w-0 overflow-hidden rounded-lg bg-black"
+        nativeFs
+          ? // Real fullscreen: the UA already sizes the element to the visible screen.
+            // Do NOT force h-dvh / w-screen here: on Android they exceed the visible
+            // area and clip the embed's bottom controls.
+            "relative h-full w-full overflow-hidden bg-black"
+          : pseudoFs
+            ? "fixed inset-0 z-[100] overflow-hidden bg-black"
+            : "relative aspect-video w-full min-w-0 overflow-hidden rounded-lg bg-black"
       }
-      // pseudo-fullscreen must also fill when real fullscreen applies UA styles
       style={nativeFs ? { width: "100%", height: "100%", aspectRatio: "auto" } : undefined}
     >
       {mounted && (
