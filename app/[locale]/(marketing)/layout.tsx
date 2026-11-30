@@ -45,7 +45,7 @@ export default async function MarketingLayout({
           bleeds up behind the nav (see hero-section.tsx). Matches the
           nav's actual height (60px logo + py-3 padding ≈ 84px). */}
       <main className="flex-1 pt-24">{children}</main>
-      <MarketingFooter />
+      <MarketingFooter signedIn={Boolean(user)} />
     </div>
   );
 }

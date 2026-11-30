@@ -41,6 +41,7 @@ export function GoogleDrivePlayer({ url, genhexId }: { url: string; genhexId: st
       genhexId={genhexId}
       allow="autoplay; encrypted-media; picture-in-picture"
       topBlockerPx={DRIVE_TOP_BLOCKER_PX}
+      blockerMode="corners"
     />
   );
 }

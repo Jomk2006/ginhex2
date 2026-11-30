@@ -3,7 +3,6 @@ import { Link } from "@/i18n/navigation";
 import { Logo } from "@/components/shared/logo";
 import { LinkedinIcon, InstagramIcon, FacebookIcon, WhatsappIcon } from "@/components/shared/social-icons";
 
-const CREATOR_NAME = "Youssef Kheir Allah";
 const SOCIAL_LINKS = [
   { name: "LinkedIn", href: "https://www.linkedin.com/in/gen-hex-0158bb431/", Icon: LinkedinIcon },
   { name: "Instagram", href: "https://www.instagram.com/gen_hex0", Icon: InstagramIcon },
@@ -11,7 +10,7 @@ const SOCIAL_LINKS = [
   { name: "WhatsApp", href: "https://wa.me/201149078874", Icon: WhatsappIcon },
 ];
 
-export async function MarketingFooter() {
+export async function MarketingFooter({ signedIn = false }: { signedIn?: boolean }) {
   const locale = await getLocale();
   const isAr = locale === "ar";
 
@@ -23,9 +22,11 @@ export async function MarketingFooter() {
           <Link href="/courses" className="rounded-sm transition-colors hover:text-foreground">
             {isAr ? "الدورات" : "Courses"}
           </Link>
-          <Link href="/sign-in" className="rounded-sm transition-colors hover:text-foreground">
-            {isAr ? "تسجيل الدخول" : "Sign in"}
-          </Link>
+          {signedIn ? null : (
+            <Link href="/sign-in" className="rounded-sm transition-colors hover:text-foreground">
+              {isAr ? "تسجيل الدخول" : "Sign in"}
+            </Link>
+          )}
         </nav>
         <div className="flex items-center gap-3">
           {SOCIAL_LINKS.map(({ name, href, Icon }) => (
@@ -44,10 +45,11 @@ export async function MarketingFooter() {
       </div>
       <div className="border-t border-border/60">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-6 py-4 text-xs text-muted-foreground sm:flex-row">
-          <p>© {new Date().getFullYear()} GENHEX</p>
           <p>
-            {isAr ? "تم الإنشاء بواسطة " : "Created by "}
-            <span className="font-medium text-foreground">{CREATOR_NAME}</span>
+            © {new Date().getFullYear()} GENHEX. {isAr ? "جميع الحقوق محفوظة." : "All rights reserved."}
+          </p>
+          <p className="font-medium text-foreground">
+            {isAr ? "تعلّم. وأثبت مستواك. ابنِ القادم." : "Learn it. Prove it. Build what's next."}
           </p>
         </div>
       </div>

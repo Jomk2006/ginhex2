@@ -25,6 +25,7 @@ const WATERMARK_POSITIONS = [
 ] as const;
 const WATERMARK_MOVE_MS = 25_000;
 const LOAD_TIMEOUT_MS = 20_000;
+const CORNER_BLOCKER_PX = 56;
 
 type FsDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> };
 type FsEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
@@ -64,6 +65,7 @@ export function VideoFrame({
   allow,
   sandbox,
   topBlockerPx,
+  blockerMode = "full",
   onIframeMount,
   onLoaded,
 }: {
@@ -75,6 +77,8 @@ export function VideoFrame({
   sandbox?: string;
   /** Height of the transparent strip covering the embed's title bar / pop-out / share hot-zone. */
   topBlockerPx: number;
+  /** "full" = whole top strip (YouTube, whose seek bar is at the bottom); "corners" = only both top corners (Drive). */
+  blockerMode?: "full" | "corners";
   onIframeMount?: (el: HTMLIFrameElement | null) => void;
   onLoaded?: () => void;
 }) {
@@ -190,11 +194,20 @@ export function VideoFrame({
       {status === "ready" && (
         <>
           {/* Transparent click-blockers over the embed's title bar / pop-out / share hot-zone. */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 top-0 z-20 select-none"
-            style={{ height: topBlockerPx }}
-          />
+          {blockerMode === "full" ? (
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 z-20 select-none"
+              style={{ height: topBlockerPx }}
+            />
+          ) : (
+            <>
+              {/* Corners only: Drive's mobile player puts its SEEK BAR along the top
+                  edge, so a full-width strip would make seeking impossible on phones. */}
+              <div aria-hidden="true" className="absolute start-0 top-0 z-20 select-none" style={{ height: topBlockerPx, width: CORNER_BLOCKER_PX }} />
+              <div aria-hidden="true" className="absolute end-0 top-0 z-20 select-none" style={{ height: topBlockerPx, width: CORNER_BLOCKER_PX }} />
+            </>
+          )}
           {genhexId ? <Watermark code={genhexId} /> : null}
         </>
       )}
