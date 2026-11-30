@@ -564,5 +564,4 @@ button:not(:disabled):active, a[class*="inline-flex"]:active { transform: scale(
 /* Logo lockup: swap the mark/wordmark colours with the theme (see components/shared/logo.tsx). */
 .dark .gx-logo-light { display: none; }
 .dark .gx-logo-dark { display: block; }
-.gx-logo-hex { color: #00757C; }          /* AA on light surfaces */
-.dark .gx-logo-hex { color: #00B6BF; }
+.gx-logo-hex { color: #00B6BF; }          /* brand cyan in both themes (logo text, no green-ish teal) */
