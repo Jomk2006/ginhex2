@@ -3,7 +3,11 @@ import { getLocale } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { BadgeCheck, ShieldAlert } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { PrintButton } from "@/components/certificates/print-button";
+import QRCode from "qrcode";
+import { localizedUrl } from "@/lib/seo";
+import { CertificateSheet } from "@/components/certificates/certificate-sheet";
+import { CertificateActions } from "@/components/certificates/certificate-actions";
+import { CertificateBodyClass } from "@/components/certificates/certificate-body-class";
 
 export const metadata = { robots: { index: false, follow: false } };
 
@@ -23,10 +27,21 @@ export default async function VerifyCertificatePage({ params }: { params: Promis
   const revoked = cert.status === "revoked";
   const date = new Date(cert.issued_at).toLocaleDateString(isAr ? "ar-EG" : "en-GB", { dateStyle: "long" });
 
+  const name = isAr ? cert.student_name_ar : cert.student_name_en;
+  const courseName = isAr ? cert.course_title_ar : cert.course_title_en;
+  // The QR opens THIS page (same locale), which states who completed what, when, and the certificate code.
+  const verifyUrl = localizedUrl(locale, `/verify/${slug}`);
+  const qrSvg = await QRCode.toString(verifyUrl, {
+    type: "svg",
+    errorCorrectionLevel: "M",
+    margin: 0,
+    color: { dark: "#313A43", light: "#FFFFFF" },
+  });
+
   return (
     <div className="gx-wash">
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <Card variant="glass" className="gx-enter mb-6 flex items-center gap-4 p-5" role="status">
+    <div className="gx-cert-wrap mx-auto max-w-5xl px-4 py-12 sm:px-6">
+      <Card variant="glass" className="gx-cert-chrome gx-enter mb-6 flex items-center gap-4 p-5" role="status">
         <span
           aria-hidden="true"
           className={`gx-hex-in flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${
@@ -46,36 +61,30 @@ export default async function VerifyCertificatePage({ params }: { params: Promis
           <p className="text-sm text-muted-foreground">
             {revoked
               ? isAr ? "هذه الشهادة أُلغيت ولم تعد صالحة." : "This certificate has been revoked and is no longer valid."
-              : isAr ? "تم التحقق. هذه الشهادة أصلية." : "Verified. This certificate is authentic."}
+              : isAr
+                ? `تم التحقق: ${name} أتمّ دورة «${courseName}» بتاريخ ${date}. كود الشهادة: ${cert.certificate_number}`
+                : `Verified: ${name} completed “${courseName}” on ${date}. Certificate code: ${cert.certificate_number}`}
           </p>
         </div>
       </Card>
 
-      <article className="gx-enter rounded-2xl border-2 border-[#00B6BF] bg-white p-8 shadow-lg ring-4 ring-[#00B6BF]/10 [animation-delay:120ms] text-center text-[#313A43] print:shadow-none print:ring-0 sm:p-14">
-        <p className="brand-wordmark text-3xl font-bold">
-          GEN<span className="text-[#00757C]">HEX</span>
-        </p>
-        <p className="mt-6 text-sm text-[#313A43]/70">{isAr ? "تشهد منصة GENHEX بأن" : "GENHEX certifies that"}</p>
-        <h1 className="mt-3 text-3xl font-semibold">{isAr ? cert.student_name_ar : cert.student_name_en}</h1>
-        <p className="mt-4 text-sm text-[#313A43]/70">{isAr ? "قد أتمّ بنجاح دورة" : "has successfully completed"}</p>
-        <h2 className="mt-2 text-xl font-medium">{isAr ? cert.course_title_ar : cert.course_title_en}</h2>
-        {cert.final_score_percent != null && (
-          <p className="mt-4 text-sm">{isAr ? `الدرجة النهائية: ${cert.final_score_percent}%` : `Final score: ${cert.final_score_percent}%`}</p>
-        )}
-        <dl className="mt-10 flex flex-wrap justify-center gap-x-10 gap-y-2 text-xs text-[#313A43]/70">
-          <div>
-            <dt className="inline">{isAr ? "تاريخ الإصدار: " : "Issued: "}</dt>
-            <dd className="inline font-medium text-[#313A43]">{date}</dd>
-          </div>
-          <div>
-            <dt className="inline">{isAr ? "رقم الشهادة: " : "Certificate no.: "}</dt>
-            <dd className="inline font-mono font-medium text-[#313A43]">{cert.certificate_number}</dd>
-          </div>
-        </dl>
-      </article>
+      <CertificateBodyClass />
+      <div className="gx-enter [animation-delay:120ms] overflow-hidden rounded-xl border border-border shadow-lg print:rounded-none print:border-0 print:shadow-none">
+        <CertificateSheet
+          isAr={isAr}
+          name={name}
+          courseTitle={isAr ? cert.course_title_ar : cert.course_title_en}
+          dateLabel={date}
+          certificateNumber={cert.certificate_number}
+          score={cert.final_score_percent}
+          revoked={revoked}
+          verifyUrl={verifyUrl}
+          qrSvg={qrSvg}
+        />
+      </div>
 
-      <div className="mt-6 flex justify-center">
-        <PrintButton label={isAr ? "طباعة / حفظ PDF" : "Print / Save as PDF"} />
+      <div className="gx-cert-chrome mt-6">
+        <CertificateActions isAr={isAr} fileBase={`GENHEX-${cert.certificate_number}`} />
       </div>
     </div>
     </div>

@@ -53,7 +53,7 @@ export default async function StudentCertificatesPage({ params }: { params: Prom
               <div className="flex items-center gap-3">
                 {c.status === "revoked" && <Badge variant="muted">{isAr ? "ملغاة" : "Revoked"}</Badge>}
                 <Link href={`/verify/${c.verification_slug}`} className="gx-link text-sm">
-                  {isAr ? "عرض / طباعة" : "View / print"}
+                  {isAr ? "عرض / تحميل PDF" : "View / download PDF"}
                 </Link>
               </div>
             </li>
