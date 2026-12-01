@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { z } from "zod";
+import { httpUrl } from "@/lib/validation/url";
 
 export interface ResourceActionState {
   error?: string;
@@ -12,7 +13,7 @@ export interface ResourceActionState {
 const linkResourceSchema = z.object({
   title_en: z.string().min(1).max(150),
   title_ar: z.string().min(1).max(150),
-  external_url: z.string().url(),
+  external_url: httpUrl,
 });
 
 /** Attach an external link (e.g. a Google Drive share link) as a lesson material. */

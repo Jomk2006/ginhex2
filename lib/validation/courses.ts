@@ -1,3 +1,4 @@
+import { httpUrl } from "@/lib/validation/url";
 import { z } from "zod";
 
 export const courseSchema = z
@@ -11,7 +12,7 @@ export const courseSchema = z
     title_ar: z.string().min(3).max(150),
     description_en: z.string().max(4000).optional().or(z.literal("")),
     description_ar: z.string().max(4000).optional().or(z.literal("")),
-    cover_image_url: z.string().url().optional().or(z.literal("")),
+    cover_image_url: httpUrl.optional().or(z.literal("")),
     category: z.string().max(60).optional().or(z.literal("")),
     level: z.enum(["beginner", "intermediate", "advanced"]).optional(),
     status: z.enum(["draft", "published", "archived"]),

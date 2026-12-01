@@ -1,5 +1,6 @@
 "use client";
 
+import { isSafeHttpUrl } from "@/lib/validation/url";
 import { FileText, Link2, Download } from "lucide-react";
 import { useLocale } from "next-intl";
 
@@ -24,7 +25,7 @@ export function MaterialsList({ resources }: { resources: ResolvedResource[] }) 
         {resources.map((r) => (
           <li key={r.id}>
             <a
-              href={r.resolvedUrl ?? "#"}
+              href={isSafeHttpUrl(r.resolvedUrl) ? r.resolvedUrl : "#"}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2 text-sm text-primary hover:underline"
