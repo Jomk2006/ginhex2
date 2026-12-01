@@ -7,6 +7,7 @@ import { LayoutDashboard, User, LogOut, ChevronDown } from "lucide-react";
 import { signOutAction } from "@/actions/auth";
 import { ROLE_HOME_PATH, ROLE_LABELS } from "@/types/domain";
 import type { UserRole } from "@/types/domain";
+import { Avatar } from "@/components/shared/avatar";
 import { cn } from "@/lib/utils";
 
 interface AccountMenuProps {
@@ -57,14 +58,7 @@ export function AccountMenu({ displayName, email, role, genhexId, avatarUrl, onD
           onDark ? "text-white hover:bg-white/10" : "text-foreground hover:bg-muted"
         )}
       >
-        {avatarUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- small avatar from a user-supplied URL, not worth Next/Image's remote-pattern config for this
-          <img src={avatarUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
-        ) : (
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground shadow-xs">
-            {initial}
-          </span>
-        )}
+        <Avatar url={avatarUrl} initial={initial} className="h-8 w-8 text-sm" />
         <span className="hidden max-w-[10rem] truncate font-medium sm:inline">{displayName}</span>
         <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
       </button>

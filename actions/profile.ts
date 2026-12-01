@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { profileSchema } from "@/lib/validation/profile";
+import { normalizeAvatarUrl } from "@/lib/avatar-url";
 
 export interface ProfileActionState {
   error?: string;
@@ -31,6 +32,10 @@ export async function updateProfileAction(
     return { error: "invalidInput" };
   }
 
+  if (parsed.data.avatar_url && !normalizeAvatarUrl(parsed.data.avatar_url)) {
+    return { error: "invalidInput" };
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -45,7 +50,7 @@ export async function updateProfileAction(
       full_name_en: parsed.data.full_name_en,
       full_name_ar: parsed.data.full_name_ar,
       phone: parsed.data.phone || null,
-      avatar_url: parsed.data.avatar_url || null,
+      avatar_url: normalizeAvatarUrl(parsed.data.avatar_url),
     })
     .eq("id", user.id);
 
