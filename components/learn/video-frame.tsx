@@ -176,12 +176,11 @@ export function VideoFrame({
           ? // Real fullscreen: the UA already sizes the element to the visible screen.
             // Do NOT force h-dvh / w-screen here: on Android they exceed the visible
             // area and clip the embed's bottom controls.
-            "relative h-full w-full overflow-hidden bg-black"
+            "fixed inset-0 overflow-hidden bg-black"
           : pseudoFs
             ? "fixed inset-0 z-[100] overflow-hidden bg-black"
             : "relative aspect-video w-full min-w-0 overflow-hidden rounded-lg bg-black"
       }
-      style={nativeFs ? { width: "100%", height: "100%", aspectRatio: "auto" } : undefined}
     >
       {mounted && (
         <iframe
@@ -245,13 +244,17 @@ export function VideoFrame({
         </div>
       )}
 
-      {status !== "failed" && mounted && (
+      {/* In real fullscreen the system back gesture / Esc exits, so no overlay button
+          (it used to sit on top of Drive's seek bar). iOS pseudo-fullscreen has no
+          system exit, so there the button sits mid-edge, clear of Drive's top and
+          bottom control rows. */}
+      {status !== "failed" && mounted && !nativeFs && (
         <button
           type="button"
           onClick={toggleFullscreen}
           aria-label={isFull ? t.exit : t.enter}
           title={isFull ? t.exit : t.enter}
-          className="absolute end-2 top-2 z-40 inline-flex h-9 w-9 items-center justify-center rounded-md bg-black/50 text-white/90 backdrop-blur-sm hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-[#00B6BF]"
+          className={`absolute z-40 inline-flex h-9 w-9 ${pseudoFs ? "start-2 top-1/2 -translate-y-1/2" : "end-2 top-2"} items-center justify-center rounded-md bg-black/50 text-white/90 backdrop-blur-sm hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-[#00B6BF]`}
         >
           {isFull ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
         </button>
