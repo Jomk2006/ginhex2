@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { LESSON_PUBLIC_COLUMNS, NO_MEDIA, getLessonMediaMap } from "@/lib/data/lesson-media";
 
 /** Courses where this profile is the primary owner OR a co-instructor. */
 export async function getInstructorCourses(instructorId: string) {
@@ -35,11 +36,12 @@ export async function getInstructorCourseById(courseId: string) {
 
   const { data: modules, error: modError } = await supabase
     .from("modules")
-    .select("*, lessons(*, resources(id, title_en, title_ar, type, file_url, external_url))")
+    .select(`*, lessons(${LESSON_PUBLIC_COLUMNS}, resources(id, title_en, title_ar, type, file_url, external_url))`)
     .eq("course_id", courseId)
     .order("order_index", { ascending: true });
   if (modError) throw modError;
 
+  const media = await getLessonMediaMap(supabase, courseId);
   return {
     course,
     modules: (modules ?? []).map((m) => ({
@@ -47,7 +49,7 @@ export async function getInstructorCourseById(courseId: string) {
       lessons: (m.lessons ?? [])
         .slice()
         .sort((a, b) => a.order_index - b.order_index)
-        .map((l) => ({ ...l, resources: l.resources ?? [] })),
+        .map((l) => ({ ...l, ...(media.get(l.id) ?? NO_MEDIA), resources: l.resources ?? [] })),
     })),
   };
 }

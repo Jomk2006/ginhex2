@@ -29,3 +29,7 @@ Last reviewed against the live project on 2026-11-26 by reading each function bo
 
 ## 06_url_and_storage_limits.sql
 Adds an http(s)-only CHECK on `resources.external_url` and size/MIME limits on both storage buckets (materials 25 MB documents/zip; thumbnails 5 MB jpeg/png/webp). Run after 05. Idempotent.
+
+
+## 07_lesson_media_gate.sql
+Removes anon/authenticated SELECT on `lessons.youtube_video_id` and `lessons.drive_url`; they are returned only by `get_lesson_media(course_id)` (admin, course instructors, enrolled students of a published course). Run after 06. App code must not `select('*')` from `lessons` (permission denied); use explicit columns + the RPC (`lib/data/lesson-media.ts`). Test: `tests/07_lesson_media_gate.sql`.

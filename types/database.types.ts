@@ -693,6 +693,10 @@ export interface Database {
         Returns: { eligible: boolean; qualifying_score: number | null }[];
       };
       is_instructor_of: { Args: { p_course_id: string }; Returns: boolean };
+      get_lesson_media: {
+        Args: { p_course_id: string };
+        Returns: { lesson_id: string; youtube_video_id: string | null; drive_url: string | null }[];
+      };
       reorder_module: { Args: { p_module_id: string; p_direction: string }; Returns: undefined };
       reorder_lesson: { Args: { p_lesson_id: string; p_direction: string }; Returns: undefined };
       issue_certificate: { Args: { p_student_id: string; p_course_id: string }; Returns: string };
