@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { writeAudit } from "@/lib/audit";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { parseAttendanceFile, extractRowFields } from "@/lib/import/parse-attendance-file";
@@ -218,6 +219,13 @@ export async function commitAttendanceImportAction(batchId: string): Promise<Com
     .update({ status: "committed", committed_at: new Date().toISOString() })
     .eq("id", batchId);
 
+  await writeAudit({
+    actorId: user.id,
+    action: "attendance.import_committed",
+    entityType: "attendance_import_batch",
+    entityId: batchId,
+    metadata: { imported: matchedRows.length, session_id: staged.sessionId },
+  });
   revalidatePath("/[locale]/app", "layout");
   return { imported: matchedRows.length };
 }

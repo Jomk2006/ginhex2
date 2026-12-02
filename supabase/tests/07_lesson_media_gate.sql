@@ -13,7 +13,7 @@ begin
   begin
     perform youtube_video_id from public.lessons limit 1;
     raise exception 'FAIL anon read youtube_video_id';
-  exception when insufficient_privilege then raise notice 'PASS anon blocked on media columns'; end;
+  exception when insufficient_privilege then reset role; raise notice 'PASS anon blocked on media columns'; end;
   begin
     perform public.get_lesson_media(v_course);
     raise exception 'FAIL anon executed get_lesson_media';

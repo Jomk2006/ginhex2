@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { writeAudit } from "@/lib/audit";
 import { getStudentAttendancePercent } from "@/lib/data/attendance";
 import { attemptDeadlineMs, isAttemptExpired } from "@/lib/exams/timing";
 
@@ -100,15 +101,16 @@ export async function createExamAction(
   if (!parsed.success) return { error: "invalidInput", fieldErrors: parsed.error.flatten().fieldErrors };
 
   const admin = createServiceRoleClient();
-  const { error } = await admin.from("exams").insert({
-    course_id: courseId,
-    ...examFields(parsed.data, formData),
-    status: "draft",
-  });
+  const { data: created, error } = await admin
+    .from("exams")
+    .insert({ course_id: courseId, ...examFields(parsed.data, formData), status: "draft" })
+    .select("id")
+    .single();
   if (error) {
     console.error("createExamAction failed", { code: error.code, message: error.message });
     return { error: MSG.generic, fieldErrors: { _code: [error.code ?? "?"] } };
   }
+  await writeAudit({ actorId: auth.user.id, action: "exam.created", entityType: "exam", entityId: created.id, metadata: { course_id: courseId } });
   revalidatePath("/[locale]/app", "layout");
   return { ok: true };
 }
@@ -145,6 +147,7 @@ export async function updateExamAction(
     console.error("updateExamAction failed", { code: error.code, message: error.message });
     return { error: MSG.generic, fieldErrors: { _code: [error.code ?? "?"] } };
   }
+  await writeAudit({ actorId: auth.user.id, action: "exam.updated", entityType: "exam", entityId: examId, metadata: { course_id: courseId } });
   revalidatePath("/[locale]/app", "layout");
   return { ok: true };
 }
@@ -206,6 +209,7 @@ export async function addQuestionAction(
     console.error("addQuestionAction failed", { code: error.code, message: error.message });
     return { error: MSG.generic, fieldErrors: { _code: [error.code ?? "?"] } };
   }
+  await writeAudit({ actorId: auth.user.id, action: "exam.question_added", entityType: "exam", entityId: examId, metadata: { type: parsed.data.type } });
   revalidatePath("/[locale]/app", "layout");
   return { ok: true };
 }
@@ -219,6 +223,7 @@ export async function deleteQuestionAction(questionId: string): Promise<void> {
   const auth = await requireCourseManager(courseId);
   if ("error" in auth) return;
   await admin.from("exam_questions").delete().eq("id", questionId);
+  await writeAudit({ actorId: auth.user.id, action: "exam.question_deleted", entityType: "exam", entityId: q.exam_id });
   revalidatePath("/[locale]/app", "layout");
 }
 
@@ -233,6 +238,7 @@ export async function setExamStatusAction(examId: string, status: "draft" | "pub
     if (!count) return; // an exam with no questions can't be published
   }
   await admin.from("exams").update({ status }).eq("id", examId);
+  await writeAudit({ actorId: auth.user.id, action: "exam.status_changed", entityType: "exam", entityId: examId, metadata: { status } });
   revalidatePath("/[locale]/app", "layout");
 }
 
@@ -243,6 +249,7 @@ export async function deleteExamAction(examId: string): Promise<void> {
   if ("error" in auth) return;
   const admin = createServiceRoleClient();
   await admin.from("exams").delete().eq("id", examId);
+  await writeAudit({ actorId: auth.user.id, action: "exam.deleted", entityType: "exam", entityId: examId, metadata: { course_id: courseId } });
   revalidatePath("/[locale]/app", "layout");
 }
 

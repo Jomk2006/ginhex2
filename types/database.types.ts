@@ -652,6 +652,29 @@ export interface Database {
         Relationships: [];
       };
 
+      audit_logs: {
+        Row: {
+          id: string;
+          actor_id: string | null;
+          action: string;
+          entity_type: string;
+          entity_id: string | null;
+          metadata: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          actor_id?: string | null;
+          action: string;
+          entity_type: string;
+          entity_id?: string | null;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Update: Partial<{ metadata: Json }>;
+        Relationships: [];
+      };
+
       certificates: {
         Row: {
           id: string;
