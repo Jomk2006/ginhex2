@@ -33,3 +33,7 @@ Adds an http(s)-only CHECK on `resources.external_url` and size/MIME limits on b
 
 ## 07_lesson_media_gate.sql
 Removes anon/authenticated SELECT on `lessons.youtube_video_id` and `lessons.drive_url`; they are returned only by `get_lesson_media(course_id)` (admin, course instructors, enrolled students of a published course). Run after 06. App code must not `select('*')` from `lessons` (permission denied); use explicit columns + the RPC (`lib/data/lesson-media.ts`). Test: `tests/07_lesson_media_gate.sql`.
+
+
+## 08_perf_indexes_and_rls_initplan.sql
+Indexes for 18 unindexed foreign keys and `(select auth.uid())` wrapping in RLS policies (initplan). No behaviour change; idempotent. Run after 07.
