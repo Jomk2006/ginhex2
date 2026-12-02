@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useLocale } from "next-intl";
 import { ChevronLeft, ChevronRight, CheckCircle2 } from "lucide-react";
 import { LessonSidebar } from "@/components/learn/lesson-sidebar";
@@ -51,6 +51,7 @@ export function CoursePlayer({
   const locale = useLocale();
   const isAr = locale === "ar";
   const [, startTransition] = useTransition();
+  const [manualDenied, setManualDenied] = useState(false);
 
   const flatLessons = useMemo(() => modules.flatMap((m) => m.lessons), [modules]);
   const [activeLessonId, setActiveLessonId] = useState(initialLessonId);
@@ -75,7 +76,7 @@ export function CoursePlayer({
   const completedCount = Object.values(progressState).filter((p) => p.isCompleted).length;
   const coursePercent = flatLessons.length > 0 ? Math.round((completedCount / flatLessons.length) * 100) : 0;
 
-  function reportProgress(lessonId: string, seconds: number) {
+  function reportProgress(lessonId: string, seconds: number, manual = false) {
     setProgressState((prev) => ({
       ...prev,
       [lessonId]: {
@@ -88,7 +89,8 @@ export function CoursePlayer({
       const result = await updateLessonProgressAction(enrollmentId, lessonId, seconds, {
         locale,
         courseSlug,
-      });
+      }, manual);
+      if (manual) setManualDenied(!result.ok);
       if (result.ok) {
         setProgressState((prev) => ({
           ...prev,
@@ -100,6 +102,13 @@ export function CoursePlayer({
       }
     });
   }
+
+  // Manual-complete lessons have no player ticks, so mark "opened" on the server; the
+  // server's time-on-page floor for "Mark as complete" counts from this report.
+  const openedId = needsManualComplete && !progressState[activeLesson?.id ?? ""]?.isCompleted ? activeLesson?.id : undefined;
+  useEffect(() => {
+    if (openedId) void updateLessonProgressAction(enrollmentId, openedId, 0);
+  }, [openedId, enrollmentId]);
 
   if (!activeLesson) {
     return <p className="text-muted-foreground">{isAr ? "لا توجد دروس بعد." : "No lessons yet."}</p>;
@@ -164,11 +173,18 @@ export function CoursePlayer({
             <Button
               variant="outline"
               className="min-h-11 w-full sm:w-fit"
-              onClick={() => reportProgress(activeLesson.id, activeLesson.duration_seconds)}
+              onClick={() => reportProgress(activeLesson.id, activeLesson.duration_seconds, true)}
             >
               <CheckCircle2 className="h-4 w-4" />
               {isAr ? "تحديد كمكتمل" : "Mark as complete"}
             </Button>
+          )}
+          {needsManualComplete && manualDenied && (
+            <p role="alert" className="text-sm text-destructive">
+              {isAr
+                ? "لسه ما قضيتش وقت كافي في الدرس. شاهده ثم اضغط «تحديد كمكتمل» تاني."
+                : "You haven't spent enough time on this lesson yet. Watch it, then press “Mark as complete” again."}
+            </p>
           )}
           {needsManualComplete && (
             <p className="text-xs text-muted-foreground">
