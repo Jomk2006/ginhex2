@@ -1,77 +1,83 @@
 "use client";
 
-// Minimal shape of the parts of the Pyodide API this component uses.
-interface PyodideInterface {
-  runPython(code: string): unknown;
-  runPythonAsync(code: string): Promise<unknown>;
-}
+/**
+ * Runs learner Python in a dedicated Web Worker (public/labs/pyodide-worker.js) so an
+ * infinite loop or heavy computation cannot freeze the page: after RUN_TIMEOUT_MS the
+ * worker is terminated and a fresh one is created on the next run.
+ */
 
-declare global {
-  interface Window {
-    loadPyodide?: (config?: { indexURL: string }) => Promise<PyodideInterface>;
-  }
-}
-
-const PYODIDE_VERSION = "v0.26.4";
-const PYODIDE_CDN_BASE = `https://cdn.jsdelivr.net/pyodide/${PYODIDE_VERSION}/full/`;
-
-let pyodideInstancePromise: Promise<PyodideInterface> | null = null;
-
-function loadScript(src: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const existing = document.querySelector(`script[src="${src}"]`);
-    if (existing) {
-      resolve();
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = src;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Failed to load Pyodide script"));
-    document.head.appendChild(script);
-  });
-}
-
-/** Loads and caches a single Pyodide runtime instance (large WASM download, only fetched once, lazily, the first time Python is actually run). */
-async function getPyodide(): Promise<PyodideInterface> {
-  if (!pyodideInstancePromise) {
-    pyodideInstancePromise = (async () => {
-      await loadScript(`${PYODIDE_CDN_BASE}pyodide.js`);
-      if (!window.loadPyodide) {
-        throw new Error("Pyodide failed to attach to window");
-      }
-      return window.loadPyodide({ indexURL: PYODIDE_CDN_BASE });
-    })();
-  }
-  return pyodideInstancePromise;
-}
+const WORKER_URL = "/labs/pyodide-worker.js";
+const LOAD_TIMEOUT_MS = 90_000; // first run downloads the WASM runtime
+const RUN_TIMEOUT_MS = 10_000; // user code, measured from when it actually starts
+const MAX_OUTPUT_CHARS = 20_000;
 
 export interface RunPythonResult {
   output: string;
   error: string | null;
+  /** True when the code was stopped for running too long (or the runtime never loaded). */
+  timedOut?: boolean;
+}
+
+let worker: Worker | null = null;
+let nextId = 1;
+
+function resetWorker() {
+  worker?.terminate();
+  worker = null;
+}
+
+function getWorker(baseOverride?: string): Worker {
+  if (!worker) {
+    const url = baseOverride ? `${WORKER_URL}?base=${encodeURIComponent(baseOverride)}` : WORKER_URL;
+    worker = new Worker(url);
+  }
+  return worker;
 }
 
 /** Runs Python source and returns captured stdout, plus any error text (never throws). */
-export async function runPython(code: string): Promise<RunPythonResult> {
-  try {
-    const pyodide = await getPyodide();
-
-    pyodide.runPython(
-      ["import sys", "import io", "_genhex_stdout = io.StringIO()", "sys.stdout = _genhex_stdout"].join("\n")
-    );
-
-    let error: string | null = null;
+export function runPython(code: string, baseOverride?: string): Promise<RunPythonResult> {
+  return new Promise((resolve) => {
+    const id = nextId++;
+    let w: Worker;
     try {
-      await pyodide.runPythonAsync(code);
-    } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      w = getWorker(baseOverride);
+    } catch {
+      resolve({ output: "", error: "Failed to start the Python runtime." });
+      return;
     }
 
-    const output = String(pyodide.runPython("_genhex_stdout.getvalue()"));
-    pyodide.runPython("sys.stdout = sys.__stdout__");
+    let timer: ReturnType<typeof setTimeout> = setTimeout(() => finish({ output: "", error: null, timedOut: true }), LOAD_TIMEOUT_MS);
+    let done = false;
 
-    return { output, error };
-  } catch (e) {
-    return { output: "", error: e instanceof Error ? e.message : "Failed to load the Python runtime." };
-  }
+    function finish(result: RunPythonResult) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      w.removeEventListener("message", onMessage);
+      w.removeEventListener("error", onError);
+      if (result.timedOut || (result.error && result.output === "" && result.error.startsWith("Failed"))) resetWorker();
+      resolve(result);
+    }
+
+    function onMessage(e: MessageEvent) {
+      const m = e.data as { type: string; id: number; output?: string; error?: string | null };
+      if (m.id !== id) return;
+      if (m.type === "started") {
+        clearTimeout(timer);
+        timer = setTimeout(() => finish({ output: "", error: null, timedOut: true }), RUN_TIMEOUT_MS);
+      } else if (m.type === "result") {
+        const output = (m.output ?? "").slice(0, MAX_OUTPUT_CHARS);
+        finish({ output, error: m.error ?? null });
+      } else if (m.type === "fatal") {
+        finish({ output: "", error: m.error ?? "Failed to load the Python runtime." });
+      }
+    }
+    function onError() {
+      finish({ output: "", error: "Failed to load the Python runtime." });
+    }
+
+    w.addEventListener("message", onMessage);
+    w.addEventListener("error", onError);
+    w.postMessage({ id, code });
+  });
 }

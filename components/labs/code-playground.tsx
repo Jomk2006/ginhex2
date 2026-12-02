@@ -47,7 +47,13 @@ export function CodePlayground() {
       setPythonError(null);
       const result = await runPython(pythonCode);
       setPythonOutput(result.output);
-      setPythonError(result.error);
+      setPythonError(
+        result.timedOut
+          ? isAr
+            ? "توقّف التنفيذ لأنه استغرق أكثر من 10 ثوانٍ (ربما حلقة لا نهائية). عدّل الكود وجرّب تاني."
+            : "Execution stopped: it ran for more than 10 seconds (possibly an infinite loop). Edit the code and try again."
+          : result.error
+      );
     });
   }
 

@@ -40,3 +40,8 @@ Indexes for 18 unindexed foreign keys and `(select auth.uid())` wrapping in RLS 
 
 ## 09 — revoke_certificate single audit row
 `09_revoke_certificate_single_audit.sql`: `revoke_certificate` now writes the `certificate.revoked` audit row only when a certificate actually changed state (no duplicates on double click/retry). Applied live.
+
+## Operations notes
+- **Advisor warnings "SECURITY DEFINER executable by anon/authenticated"** (checked 2026-12-02): the RLS helper functions (`is_admin`, `is_enrolled_in`, …) must stay executable because policies call them as the signed-in role. Every function that takes a user/course id (`attendance_percent`, `certificate_eligibility`, `issue_certificate`, `revoke_certificate`, `promote_from_waitlist`, `get_lesson_media`) enforces admin / owner / instructor checks inside its body. Do not revoke EXECUTE blindly: it breaks RLS.
+- **Uptime**: point an external monitor (UptimeRobot, Better Stack, …) at `GET /api/health` (200 = site + Supabase Auth reachable, 503 = not), alert by email/WhatsApp.
+- **Backups**: Free-plan Supabase projects have no managed backups. Take a periodic dump from your own machine: `pg_dump "$DATABASE_URL" -Fc -f genhex-$(date +%F).dump` (connection string from the dashboard, never committed), then prove restores work by loading it into a scratch local Postgres (`pg_restore -d scratch genhex-*.dump`). Storage files are not in the dump.
