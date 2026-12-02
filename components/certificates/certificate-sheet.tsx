@@ -135,7 +135,7 @@ export function CertificateSheet(p: CertificateSheetProps) {
           <div className="mt-auto grid w-full grid-cols-[1fr_auto_1fr] items-end gap-[2cqw]">
             <div className="text-start">
               <p className="text-[1.1cqw] text-[#374049]">{t.date}</p>
-              <p className="mt-[0.25cqw] border-t border-[#343D46]/40 pt-[0.4cqw] text-[1.55cqw] font-semibold text-[#343D46]">
+              <p className="mt-[0.25cqw] flex h-[3.2cqw] items-center border-t border-[#343D46]/40 pt-[0.4cqw] text-[1.55cqw] font-semibold text-[#343D46]">
                 {p.dateLabel}
               </p>
             </div>
@@ -153,7 +153,7 @@ export function CertificateSheet(p: CertificateSheetProps) {
 
             <div className="text-end">
               <p className="text-[1.1cqw] text-[#374049]">{t.number}</p>
-              <p className="mt-[0.25cqw] border-t border-[#343D46]/40 pt-[0.4cqw] whitespace-nowrap font-mono text-[1.3cqw] font-semibold text-[#343D46]">
+              <p className="mt-[0.25cqw] flex h-[3.2cqw] items-center justify-end border-t border-[#343D46]/40 pt-[0.4cqw] whitespace-nowrap font-mono text-[1.3cqw] font-semibold text-[#343D46]">
                 <bdi dir="ltr">{p.certificateNumber}</bdi>
               </p>
             </div>
