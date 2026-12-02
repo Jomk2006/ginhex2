@@ -39,8 +39,7 @@ function errorText(state: ExamActionState, isAr: boolean) {
     generic: ["Something went wrong. Please try again.", "حدث خطأ. حاول مرة أخرى."],
   };
   const [en, ar] = map[state.error] ?? map.generic;
-  const code = state.fieldErrors?._code?.[0];
-  return `${isAr ? ar : en}${code ? ` (code: ${code})` : ""}`;
+  return isAr ? ar : en;
 }
 
 const FIELD_ERRORS: Record<string, [string, string]> = {

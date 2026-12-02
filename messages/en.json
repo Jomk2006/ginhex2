@@ -26,7 +26,7 @@
       "passwordHint": "At least 8 characters.",
       "nameHint": "Write it the way you want it printed on your certificates.",
       "emailPlaceholder": "you@example.com",
-      "confirmEmail": "Almost there. We sent a confirmation link to your email. Open it and you're in."
+      "confirmEmail": "If this email can be used, a confirmation link is on its way. Open it to finish. If you already have an account, just sign in."
     },
     "resetPassword": {
       "title": "Reset your password",
@@ -45,7 +45,6 @@
     },
     "errors": {
       "invalidCredentials": "That email or password isn't right. Check them and try again.",
-      "emailInUse": "There's already an account with this email. Try signing in instead.",
       "generic": "Something went wrong on our side. Please try again.",
       "weakPassword": "Use at least 8 characters for your password.",
       "passwordMismatch": "The two passwords don't match.",

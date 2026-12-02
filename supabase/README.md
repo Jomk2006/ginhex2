@@ -37,3 +37,6 @@ Removes anon/authenticated SELECT on `lessons.youtube_video_id` and `lessons.dri
 
 ## 08_perf_indexes_and_rls_initplan.sql
 Indexes for 18 unindexed foreign keys and `(select auth.uid())` wrapping in RLS policies (initplan). No behaviour change; idempotent. Run after 07.
+
+## 09 — revoke_certificate single audit row
+`09_revoke_certificate_single_audit.sql`: `revoke_certificate` now writes the `certificate.revoked` audit row only when a certificate actually changed state (no duplicates on double click/retry). Applied live.

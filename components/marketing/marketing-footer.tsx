@@ -24,6 +24,8 @@ export async function MarketingFooter({ signedIn = false }: { signedIn?: boolean
     explore: isAr ? "استكشف" : "Explore",
     courses: isAr ? "الدورات" : "Courses",
     aboutLink: isAr ? "من نحن" : "About",
+    privacy: isAr ? "سياسة الخصوصية" : "Privacy",
+    terms: isAr ? "شروط الاستخدام" : "Terms",
     signIn: isAr ? "تسجيل الدخول" : "Sign in",
     connect: isAr ? "تواصل معنا" : "Connect",
     rights: isAr ? "جميع الحقوق محفوظة." : "All rights reserved.",
@@ -47,6 +49,12 @@ export async function MarketingFooter({ signedIn = false }: { signedIn?: boolean
           </Link>
           <Link href="/about" className={linkClass}>
             {t.aboutLink}
+          </Link>
+          <Link href="/privacy" className={linkClass}>
+            {t.privacy}
+          </Link>
+          <Link href="/terms" className={linkClass}>
+            {t.terms}
           </Link>
           {signedIn ? null : (
             <Link href="/sign-in" className={linkClass}>

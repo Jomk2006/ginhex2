@@ -25,7 +25,7 @@ export function SignUpForm() {
           <CardTitle as="h1">{t("title")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <Alert variant="success">Check your email to confirm your account.</Alert>
+          <Alert variant="success">{t("confirmEmail")}</Alert>
         </CardContent>
       </Card>
     );

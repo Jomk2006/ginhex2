@@ -6,7 +6,7 @@ import { localizedUrl } from "@/lib/seo";
 // Rendered per request so newly published courses appear without a rebuild.
 export const dynamic = "force-dynamic";
 
-const STATIC_PATHS = ["", "/about", "/courses"];
+const STATIC_PATHS = ["", "/about", "/courses", "/privacy", "/terms"];
 
 function entry(path: string, lastModified?: Date): MetadataRoute.Sitemap {
   const languages: Record<string, string> = {};

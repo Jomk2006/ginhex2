@@ -108,7 +108,8 @@ export async function createExamAction(
     .single();
   if (error) {
     console.error("createExamAction failed", { code: error.code, message: error.message });
-    return { error: MSG.generic, fieldErrors: { _code: [error.code ?? "?"] } };
+    console.error("[exams] db error", error.code);
+    return { error: MSG.generic };
   }
   await writeAudit({ actorId: auth.user.id, action: "exam.created", entityType: "exam", entityId: created.id, metadata: { course_id: courseId } });
   revalidatePath("/[locale]/app", "layout");
@@ -145,7 +146,8 @@ export async function updateExamAction(
   const { error } = await admin.from("exams").update(fields).eq("id", examId);
   if (error) {
     console.error("updateExamAction failed", { code: error.code, message: error.message });
-    return { error: MSG.generic, fieldErrors: { _code: [error.code ?? "?"] } };
+    console.error("[exams] db error", error.code);
+    return { error: MSG.generic };
   }
   await writeAudit({ actorId: auth.user.id, action: "exam.updated", entityType: "exam", entityId: examId, metadata: { course_id: courseId } });
   revalidatePath("/[locale]/app", "layout");
@@ -207,7 +209,8 @@ export async function addQuestionAction(
   });
   if (error) {
     console.error("addQuestionAction failed", { code: error.code, message: error.message });
-    return { error: MSG.generic, fieldErrors: { _code: [error.code ?? "?"] } };
+    console.error("[exams] db error", error.code);
+    return { error: MSG.generic };
   }
   await writeAudit({ actorId: auth.user.id, action: "exam.question_added", entityType: "exam", entityId: examId, metadata: { type: parsed.data.type } });
   revalidatePath("/[locale]/app", "layout");

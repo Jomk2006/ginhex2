@@ -15,6 +15,8 @@ import type { FormFieldSchema } from "@/types/domain";
 const MESSAGES: Record<string, { en: string; ar: string }> = {
   signInRequired: { en: "Sign in to submit this application.", ar: "سجّل الدخول لتقديم الطلب." },
   emailRequired: { en: "Please provide an email address.", ar: "يرجى إدخال بريد إلكتروني." },
+  formClosed: { en: "This form is closed.", ar: "هذا النموذج مغلق." },
+  invalidField: { en: "Please check the values you entered.", ar: "يرجى مراجعة القيم المُدخلة." },
   missingRequiredField: { en: "Please fill in all required fields.", ar: "يرجى تعبئة جميع الحقول المطلوبة." },
   generic: { en: "Something went wrong. Please try again.", ar: "حدث خطأ ما. حاول مرة أخرى." },
 };
@@ -40,7 +42,7 @@ export function ApplicationForm({
   function handleSubmit(formData: FormData) {
     setError(null);
     startTransition(async () => {
-      const result = await submitFormAction(formId, fieldSchema, requiresAccount, formData);
+      const result = await submitFormAction(formId, formData);
       if (result.error) {
         setError(result.error);
       } else {

@@ -30,6 +30,17 @@ export async function proxy(request: NextRequest) {
   return res;
 }
 
+/**
+ * Redirect while carrying over every cookie already set on `from` (the refreshed Supabase
+ * session + locale cookies). A bare NextResponse.redirect() would drop them, so a token
+ * refresh that happened in this very request would be lost on the redirect.
+ */
+function redirectKeepingCookies(url: URL, from: NextResponse) {
+  const redirect = NextResponse.redirect(url);
+  for (const cookie of from.cookies.getAll()) redirect.cookies.set(cookie);
+  return redirect;
+}
+
 async function handle(request: NextRequest) {
   // 1. Locale routing/rewriting first — this establishes the response
   //    next-intl owns (locale cookie, rewritten pathname).
@@ -50,7 +61,7 @@ async function handle(request: NextRequest) {
   if (isAppRoute && !user) {
     const signInUrl = new URL(`/${locale}/sign-in`, request.url);
     signInUrl.searchParams.set("redirect_to", request.nextUrl.pathname);
-    return NextResponse.redirect(signInUrl);
+    return redirectKeepingCookies(signInUrl, response);
   }
 
   if (user) {
@@ -62,12 +73,12 @@ async function handle(request: NextRequest) {
 
     // 4. Signed-in users hitting sign-in/sign-up land on their dashboard.
     if (isAuthPage) {
-      return NextResponse.redirect(new URL(`/${locale}${role ? ROLE_HOME_PATH[role] : "/app"}`, request.url));
+      return redirectKeepingCookies(new URL(`/${locale}${role ? ROLE_HOME_PATH[role] : "/app"}`, request.url), response);
     }
 
     // 5. Bare /app → redirect to the role's home dashboard.
     if (role && (pathWithoutLocale === "/app" || pathWithoutLocale === "/app/")) {
-      return NextResponse.redirect(new URL(`/${locale}${ROLE_HOME_PATH[role]}`, request.url));
+      return redirectKeepingCookies(new URL(`/${locale}${ROLE_HOME_PATH[role]}`, request.url), response);
     }
 
     // 6. Role-segment guard — a student can't load /app/instructor/*, etc.
@@ -76,7 +87,7 @@ async function handle(request: NextRequest) {
     //    this check being bypassed somehow would not leak data.
     for (const guard of role ? ROLE_SEGMENT_GUARDS : []) {
       if (pathWithoutLocale.startsWith(guard.prefix) && role !== guard.role) {
-        return NextResponse.redirect(new URL(`/${locale}${ROLE_HOME_PATH[role!]}`, request.url));
+        return redirectKeepingCookies(new URL(`/${locale}${ROLE_HOME_PATH[role!]}`, request.url), response);
       }
     }
   }

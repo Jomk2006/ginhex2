@@ -101,7 +101,9 @@ export async function signUpAction(
   });
 
   if (error) {
-    return { error: error.message.toLowerCase().includes("already") ? "emailInUse" : "generic" };
+    // Neutral on purpose: never reveal whether an email is already registered.
+    if (error.message.toLowerCase().includes("already")) return { success: "confirmEmail" };
+    return { error: "generic" };
   }
 
   // If email confirmation is required, there is no session yet.

@@ -668,8 +668,10 @@ begin
   update public.certificates
      set status = 'revoked', revoked_at = now(), revoked_by = auth.uid(), revoked_reason = p_reason
    where id = p_certificate_id and status = 'active';
-  insert into public.audit_logs (actor_id, action, entity_type, entity_id, metadata)
-  values (auth.uid(), 'certificate.revoked', 'certificate', p_certificate_id, jsonb_build_object('reason', p_reason));
+  if found then
+    insert into public.audit_logs (actor_id, action, entity_type, entity_id, metadata)
+    values (auth.uid(), 'certificate.revoked', 'certificate', p_certificate_id, jsonb_build_object('reason', p_reason));
+  end if;
 end $$;
 
 -- Public verification: returns only non-sensitive fields, by unguessable slug.
