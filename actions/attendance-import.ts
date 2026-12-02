@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getAuthEmailMap } from "@/lib/supabase/auth-users";
 import { writeAudit } from "@/lib/audit";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
@@ -82,8 +83,7 @@ export async function stageAttendanceImportAction(
     .eq("course_id", courseId);
 
   const serviceRole = createServiceRoleClient();
-  const { data: usersPage } = await serviceRole.auth.admin.listUsers({ perPage: 1000 });
-  const emailById = new Map(usersPage?.users.map((u) => [u.id, (u.email ?? "").toLowerCase()]) ?? []);
+  const emailById = await getAuthEmailMap(serviceRole);
 
   const roster = (enrollments ?? [])
     .map((e) => {
@@ -198,6 +198,16 @@ export async function commitAttendanceImportAction(batchId: string): Promise<Com
   const staged = batch.staged_rows as unknown as { sessionId: string; rows: StagedRow[] };
   const matchedRows = staged.rows.filter((r) => r.outcome === "matched" && r.matchedStudentId);
 
+  // Claim the batch first (compare-and-set on status) so two concurrent commits can't both
+  // run; if writing the records then fails, release the claim so it can be retried.
+  const { data: claimed } = await supabase
+    .from("attendance_import_batches")
+    .update({ status: "committed", committed_at: new Date().toISOString() })
+    .eq("id", batchId)
+    .eq("status", "pending")
+    .select("id");
+  if (!claimed || claimed.length === 0) return { error: "invalidBatch" };
+
   if (matchedRows.length > 0) {
     const records = matchedRows.map((r) => ({
       session_id: staged.sessionId,
@@ -211,13 +221,11 @@ export async function commitAttendanceImportAction(batchId: string): Promise<Com
     const { error: insertError } = await supabase
       .from("attendance_records")
       .upsert(records, { onConflict: "session_id,student_id" });
-    if (insertError) return { error: "generic" };
+    if (insertError) {
+      await supabase.from("attendance_import_batches").update({ status: "pending", committed_at: null }).eq("id", batchId);
+      return { error: "generic" };
+    }
   }
-
-  await supabase
-    .from("attendance_import_batches")
-    .update({ status: "committed", committed_at: new Date().toISOString() })
-    .eq("id", batchId);
 
   await writeAudit({
     actorId: user.id,

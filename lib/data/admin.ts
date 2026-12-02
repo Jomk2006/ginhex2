@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { getAuthEmailMap } from "@/lib/supabase/auth-users";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
 /**
@@ -64,8 +65,7 @@ export async function getAllProfiles() {
   if (error) throw error;
 
   const serviceRole = createServiceRoleClient();
-  const { data: usersPage } = await serviceRole.auth.admin.listUsers({ perPage: 1000 });
-  const emailById = new Map(usersPage?.users.map((u) => [u.id, u.email ?? ""]) ?? []);
+  const emailById = await getAuthEmailMap(serviceRole);
 
   return profiles.map((p) => ({ ...p, email: emailById.get(p.id) ?? "" }));
 }
