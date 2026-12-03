@@ -98,6 +98,6 @@ async function handle(request: NextRequest) {
 export const config = {
   matcher: [
     // Run on everything except static assets, images, and Next internals.
-    "/((?!_next/static|_next/image|favicon.ico|labs/|api/health|robots\\.txt|sitemap\\.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|fonts/|labs/|api/health|robots\\.txt|sitemap\\.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

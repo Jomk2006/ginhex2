@@ -13,7 +13,7 @@ export interface CertificateSheetProps {
   anchorId?: string | null;
 }
 
-/** Signer printed on every certificate (typed name + title; no handwritten signature image yet). */
+/** Signer printed on every certificate (script-font name + title; no scanned signature image yet). */
 const SIGNER = { name: "Youssef Khairallah", titleEn: "Founder, GENHEX", titleAr: "المؤسس، GENHEX" } as const;
 
 /**
@@ -102,7 +102,8 @@ export function CertificateSheet(p: CertificateSheetProps) {
         {/* signer: name above the template's SIGNATURE rule (rule centre x=0.216, y=0.794), title under its label */}
         <p
           dir="ltr"
-          className="absolute bottom-[21.4%] left-[21.58%] w-[24%] -translate-x-1/2 whitespace-nowrap text-center text-[1.8cqw] font-semibold italic leading-tight text-[#343D46]"
+          className="absolute bottom-[20.9%] left-[21.58%] w-[24%] -translate-x-1/2 whitespace-nowrap text-center text-[3.8cqw] font-normal leading-none text-[#343D46]"
+          style={{ fontFamily: '"Mrs Saint Delafield", "Segoe Script", "Brush Script MT", cursive' }}
         >
           {SIGNER.name}
         </p>
