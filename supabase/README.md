@@ -48,3 +48,6 @@ Indexes for 18 unindexed foreign keys and `(select auth.uid())` wrapping in RLS 
 
 ## 10 — bulk certificates from Excel
 `10_bulk_certificates.sql` (applied live): `certificates.student_id/course_id` are now nullable; a certificate can instead carry `holder_name_*` / `course_title_*` (CHECK `chk_certificate_subject`), plus `batch_id` → new `certificate_batches` (admin-select RLS). `verify_certificate` left-joins profiles/courses and prefers the certificate's own names. `issue_bulk_certificates(label, rows jsonb)` is admin/service-role only, 1–500 rows, all-or-nothing, writes one `certificate.batch_issued` audit row. Tested live (non-admin refused, public verify of a sheet certificate, score/name/501-row rejection, single revoke audit) inside a rolled-back DO block.
+
+## 11 — re-issue keeps the certificate code
+`11_reissue_keeps_certificate_code.sql`: `issue_certificate` no longer creates a new row after a revoke. A revoked certificate for the same student + course is reinstated (same id, number and verification link; audit action `certificate.reinstated`), an active one is returned unchanged, and only a first issuance creates a new number. Applied live; tested inside a rolled-back transaction (same id/number/slug, status active, row count unchanged, second call idempotent).
