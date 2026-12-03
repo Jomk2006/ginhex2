@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
+import { BulkCertificates } from "@/components/certificates/bulk-certificates";
 
 export default async function AdminCertificatesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -24,6 +25,12 @@ export default async function AdminCertificatesPage({ params }: { params: Promis
     return null;
   });
 
+  const { data: batches } = await supabase
+    .from("certificate_batches")
+    .select("id, label, certificate_count, created_at")
+    .order("created_at", { ascending: false })
+    .limit(10);
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -34,6 +41,28 @@ export default async function AdminCertificatesPage({ params }: { params: Promis
             : "Eligible = every lesson complete and, if the course requires one, a passed certifying exam. Issuing is your decision."
         }
       />
+
+      <BulkCertificates />
+
+      {batches && batches.length > 0 && (
+        <section aria-labelledby="gx-batches" className="rounded-xl border border-border bg-card p-4 shadow-xs">
+          <h2 id="gx-batches" className="text-sm font-semibold">{isAr ? "آخر الدفعات" : "Recent batches"}</h2>
+          <ul className="mt-2 flex flex-col divide-y divide-border text-sm">
+            {batches.map((b) => (
+              <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span>
+                  <bdi className="font-medium">{b.label}</bdi>{" "}
+                  <span className="text-xs text-muted-foreground">
+                    {isAr ? `${b.certificate_count} شهادة` : `${b.certificate_count} certificates`} ·{" "}
+                    {new Date(b.created_at).toLocaleDateString(isAr ? "ar-EG" : "en-GB", { dateStyle: "medium" })}
+                  </span>
+                </span>
+                <a href={`/${locale}/print/certificates/${b.id}`} className="gx-link">{isAr ? "فتح للطباعة" : "Open to print"}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {rows === null && <p role="alert" className="text-destructive">{isAr ? "تعذّر تحميل البيانات. حدّث الصفحة وحاول مرة أخرى." : "We couldn't load this data. Refresh to try again."}</p>}
       {rows?.length === 0 && <EmptyState compact title={isAr ? "لا يوجد طلاب مسجّلون بعد." : "No enrolled students yet."} />}

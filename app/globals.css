@@ -575,5 +575,9 @@ button:not(:disabled):active, a[class*="inline-flex"]:active { transform: scale(
   body.gx-cert-page main { padding: 0 !important; }
   body.gx-cert-page .gx-cert-wrap { padding: 0 !important; max-width: none !important; }
   body.gx-cert-page { background: #fff !important; }
-  body.gx-cert-page #genhex-certificate { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.gx-cert-page #genhex-certificate,
+  body.gx-cert-page .gx-cert-sheet { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* Batch print: exactly one certificate per A4 landscape page. */
+  .gx-batch-sheet { break-after: page; page-break-after: always; height: 210mm; overflow: hidden; }
+  .gx-batch-sheet:last-child { break-after: auto; page-break-after: auto; }
 }

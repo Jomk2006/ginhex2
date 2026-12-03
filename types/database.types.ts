@@ -680,8 +680,13 @@ export interface Database {
           id: string;
           certificate_number: string;
           verification_slug: string;
-          student_id: string;
-          course_id: string;
+          student_id: string | null;
+          course_id: string | null;
+          holder_name_en: string | null;
+          holder_name_ar: string | null;
+          course_title_en: string | null;
+          course_title_ar: string | null;
+          batch_id: string | null;
           template_id: string;
           issued_by: string;
           final_score_percent: number | null;
@@ -694,6 +699,13 @@ export interface Database {
           issued_at: string;
           created_at: string;
         };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+
+      certificate_batches: {
+        Row: { id: string; created_by: string; label: string; certificate_count: number; created_at: string };
         Insert: never;
         Update: never;
         Relationships: [];
@@ -722,6 +734,10 @@ export interface Database {
       };
       reorder_module: { Args: { p_module_id: string; p_direction: string }; Returns: undefined };
       reorder_lesson: { Args: { p_lesson_id: string; p_direction: string }; Returns: undefined };
+      issue_bulk_certificates: {
+        Args: { p_label: string; p_rows: Json };
+        Returns: { batch_id: string; certificate_id: string }[];
+      };
       issue_certificate: { Args: { p_student_id: string; p_course_id: string }; Returns: string };
       revoke_certificate: { Args: { p_certificate_id: string; p_reason: string }; Returns: undefined };
       verify_certificate: {

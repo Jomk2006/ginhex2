@@ -15,6 +15,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Spreadsheet uploads (certificates, attendance) are capped at 5 MB by the parsers;
+  // Next's default Server Action body limit is 1 MB, so allow the file plus multipart overhead.
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "*.supabase.co" },
