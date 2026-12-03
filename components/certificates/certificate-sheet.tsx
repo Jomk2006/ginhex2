@@ -13,6 +13,9 @@ export interface CertificateSheetProps {
   anchorId?: string | null;
 }
 
+/** Signer printed on every certificate (typed name + title; no handwritten signature image yet). */
+const SIGNER = { name: "Youssef Khairallah", titleEn: "Founder, GENHEX", titleAr: "المؤسس، GENHEX" } as const;
+
 /**
  * The certificate itself: a fixed A4-landscape (297x210) sheet drawn on the GENHEX template
  * artwork (public/brand/certificate-template.webp; the template's ribbon seal was removed
@@ -94,6 +97,17 @@ export function CertificateSheet(p: CertificateSheetProps) {
           className="absolute bottom-[21.4%] left-[78.46%] w-[22%] -translate-x-1/2 text-center text-[1.7cqw] font-semibold text-[#343D46]"
         >
           <bdi>{p.dateLabel}</bdi>
+        </p>
+
+        {/* signer: name above the template's SIGNATURE rule (rule centre x=0.216, y=0.794), title under its label */}
+        <p
+          dir="ltr"
+          className="absolute bottom-[21.4%] left-[21.58%] w-[24%] -translate-x-1/2 whitespace-nowrap text-center text-[1.8cqw] font-semibold italic leading-tight text-[#343D46]"
+        >
+          {SIGNER.name}
+        </p>
+        <p className="absolute left-[21.58%] top-[84.4%] w-[24%] -translate-x-1/2 text-center text-[1.1cqw] font-medium text-[#374049]">
+          <bdi>{p.isAr ? SIGNER.titleAr : SIGNER.titleEn}</bdi>
         </p>
 
         {/* QR where the template's seal used to be */}
