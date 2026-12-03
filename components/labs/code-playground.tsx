@@ -5,6 +5,7 @@ import { useLocale } from "next-intl";
 import { Play, Loader2 } from "lucide-react";
 import { CodeEditor } from "@/components/labs/code-editor";
 import { ColorCodes } from "@/components/labs/color-codes";
+import { FontLibrary } from "@/components/labs/font-library";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { runPython } from "@/lib/labs/run-python";
@@ -24,7 +25,7 @@ const DEFAULT_HTML = `<!-- Write HTML and hit Run to preview -->
 </div>
 `;
 
-type Tab = "python" | "html" | "colors";
+type Tab = "python" | "html" | "colors" | "fonts";
 
 export function CodePlayground() {
   const locale = useLocale();
@@ -40,7 +41,7 @@ export function CodePlayground() {
   const [htmlPreview, setHtmlPreview] = useState(DEFAULT_HTML);
 
   function runCurrent() {
-    if (tab === "colors") return;
+    if (tab === "colors" || tab === "fonts") return;
     if (tab === "html") {
       setHtmlPreview(htmlCode);
       return;
@@ -63,7 +64,7 @@ export function CodePlayground() {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <div className="flex gap-1 rounded-lg bg-muted p-1">
-          {(["python", "html", "colors"] as const).map((t) => (
+          {(["python", "html", "colors", "fonts"] as const).map((t) => (
             <button
               key={t}
               type="button"
@@ -73,11 +74,11 @@ export function CodePlayground() {
                 tab === t ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
               )}
             >
-              {t === "python" ? "Python" : t === "html" ? "HTML" : isAr ? "الألوان" : "Colors"}
+              {t === "python" ? "Python" : t === "html" ? "HTML" : t === "colors" ? (isAr ? "الألوان" : "Colors") : isAr ? "الخطوط" : "Fonts"}
             </button>
           ))}
         </div>
-        {tab !== "colors" && (
+        {tab !== "colors" && tab !== "fonts" && (
           <Button size="sm" onClick={runCurrent} disabled={isRunningPython}>
             {isRunningPython ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
             {isAr ? "تشغيل" : "Run"}
@@ -87,6 +88,8 @@ export function CodePlayground() {
 
       {tab === "colors" ? (
         <ColorCodes />
+      ) : tab === "fonts" ? (
+        <FontLibrary />
       ) : (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {tab === "python" ? (
