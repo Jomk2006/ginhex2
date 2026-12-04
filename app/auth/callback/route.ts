@@ -10,7 +10,14 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const next = searchParams.get("next");
   const localeParam = searchParams.get("locale");
-  const locale: Locale = LOCALES.includes(localeParam as Locale) ? (localeParam as Locale) : DEFAULT_LOCALE;
+  // Locale: explicit ?locale=, else the "/ar/..." or "/en/..." prefix of ?next= (password-reset links
+  // only carry `next`), else the default.
+  const nextLocale = next?.match(/^\/(ar|en)(\/|$)/)?.[1];
+  const locale: Locale = LOCALES.includes(localeParam as Locale)
+    ? (localeParam as Locale)
+    : LOCALES.includes(nextLocale as Locale)
+      ? (nextLocale as Locale)
+      : DEFAULT_LOCALE;
 
   if (!code) {
     return NextResponse.redirect(`${origin}/${locale}/sign-in?error=missing_code`);

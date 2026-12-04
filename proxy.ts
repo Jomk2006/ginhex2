@@ -97,7 +97,8 @@ async function handle(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Run on everything except static assets, images, and Next internals.
-    "/((?!_next/static|_next/image|favicon.ico|fonts/|labs/|api/health|robots\\.txt|sitemap\\.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    // Run on everything except static assets, images, Next internals and the locale-free
+    // /auth/callback route handler (Supabase code exchange; must not be rewritten to /[locale]/...).
+    "/((?!_next/static|_next/image|favicon.ico|fonts/|labs/|auth/callback|api/health|robots\\.txt|sitemap\\.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

@@ -318,25 +318,6 @@
 [dir="rtl"] .lp-rule-center { background: #00b6bf; transform-origin: center; }
 .is-in .lp-rule { transform: scaleX(1); }
 
-/* marquee ribbon: no fill, the words glow in brand cyan and scroll on their own */
-.lp-marquee { position: relative; z-index: 2; overflow: hidden; direction: ltr; background: transparent; color: var(--foreground); border-block: 1px solid var(--border); }
-.lp-marquee-track { display: flex; width: max-content; animation: lp-marq 46s linear infinite; }
-[dir="rtl"] .lp-marquee-track { animation-direction: reverse; }
-.lp-marquee-group { display: flex; margin: 0; padding: 0; list-style: none; }
-.lp-marquee-item {
-  display: flex; align-items: center; gap: 1.25rem; padding: 0.95rem 1.25rem 0.95rem 0; margin-inline-end: 1.25rem;
-  font-family: var(--font-display); font-size: clamp(1.125rem, 1rem + 0.6vw, 1.5rem); font-weight: 700; white-space: nowrap;
-  text-shadow: 0 0 8px rgba(0, 182, 191, 0.55), 0 0 22px rgba(0, 182, 191, 0.35);
-  animation: lp-marq-glow 3.2s ease-in-out infinite;
-}
-.lp-marquee-item:nth-child(even) { animation-delay: -1.6s; }
-:lang(ar) .lp-marquee-item { font-family: var(--font-display-ar); }
-.lp-marquee-hex { width: 0.7rem; height: 0.7rem; background: #00b6bf; box-shadow: 0 0 10px #00b6bf, 0 0 22px rgba(0, 182, 191, 0.6); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); flex: none; }
-@keyframes lp-marq { to { transform: translate3d(-50%, 0, 0); } }
-@keyframes lp-marq-glow {
-  0%, 100% { text-shadow: 0 0 6px rgba(0, 182, 191, 0.35), 0 0 14px rgba(0, 182, 191, 0.2); }
-  50% { text-shadow: 0 0 10px rgba(0, 182, 191, 0.85), 0 0 28px rgba(0, 182, 191, 0.55); }
-}
 
 /* stats band (dark) */
 .lp-stats { background: #343d46; }
@@ -381,12 +362,9 @@
 @keyframes lp-prog { to { transform: scaleX(1); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .lp-hero-orb, .lp-shimmer, .lp-marquee-track, .lp-btn, .lp-btn svg, .lp-marquee-item, .lp-card::before, .lp-card::after, .lp-stat-card, .lp-feature-num { animation: none !important; transition: none !important; }
+  .lp-hero-orb, .lp-shimmer, .lp-btn, .lp-btn svg, .lp-card::before, .lp-card::after, .lp-stat-card, .lp-feature-num { animation: none !important; transition: none !important; }
   .lp-underline { animation: none; transform: scaleX(1); }
   .lp-rule { transform: scaleX(1); transition: none; }
   .lp-progress { display: none; }
-  .lp-marquee { overflow-x: auto; }
-  .lp-marquee-track { width: auto; }
-  .lp-marquee-group:last-child { display: none; }
   .lp-btn:hover, .lp-card:hover, .lp-stat-card:hover { transform: none; }
 }
