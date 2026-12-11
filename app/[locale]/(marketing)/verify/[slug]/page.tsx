@@ -7,6 +7,7 @@ import QRCode from "qrcode";
 import { localizedUrl } from "@/lib/seo";
 import { CertificateSheet } from "@/components/certificates/certificate-sheet";
 import { CertificateActions } from "@/components/certificates/certificate-actions";
+import { parseDesign } from "@/lib/certificates/design";
 import { CertificateBodyClass } from "@/components/certificates/certificate-body-class";
 
 export const metadata = { robots: { index: false, follow: false } };
@@ -24,6 +25,8 @@ export default async function VerifyCertificatePage({ params }: { params: Promis
   // Unknown slug: real 404 (status 404 + noindex) rather than a 200 "not found" body.
   if (!cert) notFound();
 
+  const { data: designRaw } = await supabase.rpc("certificate_design_for_slug", { p_slug: slug });
+  const design = parseDesign(designRaw);
   const revoked = cert.status === "revoked";
   const date = new Date(cert.issued_at).toLocaleDateString(isAr ? "ar-EG" : "en-GB", { dateStyle: "long" });
 
@@ -78,6 +81,7 @@ export default async function VerifyCertificatePage({ params }: { params: Promis
           certificateNumber={cert.certificate_number}
           score={cert.final_score_percent}
           revoked={revoked}
+          design={design}
           verifyUrl={verifyUrl}
           qrSvg={qrSvg}
         />

@@ -711,7 +711,14 @@ export interface Database {
         Relationships: [];
       };
 
-      // ...remaining tables (certificate_templates, certificates, events, event_registrations,
+      certificate_templates: {
+        Row: { id: string; name: string; design_config: Json; is_default: boolean; created_at: string };
+        Insert: { id?: string; name: string; design_config?: Json; is_default?: boolean };
+        Update: { name?: string; design_config?: Json; is_default?: boolean };
+        Relationships: [];
+      };
+
+      // ...remaining tables (certificates, events, event_registrations,
       // labs_projects, labs_collaborators, notifications,
       // audit_logs, background_jobs) follow the identical pattern —
       // generate the full file rather than hand-extending this stub once
@@ -735,9 +742,11 @@ export interface Database {
       reorder_module: { Args: { p_module_id: string; p_direction: string }; Returns: undefined };
       reorder_lesson: { Args: { p_lesson_id: string; p_direction: string }; Returns: undefined };
       issue_bulk_certificates: {
-        Args: { p_label: string; p_rows: Json };
+        Args: { p_label: string; p_rows: Json; p_template_id?: string };
         Returns: { batch_id: string; certificate_id: string }[];
       };
+      certificate_design_for_slug: { Args: { p_slug: string }; Returns: Json };
+      set_default_certificate_template: { Args: { p_id: string }; Returns: undefined };
       issue_certificate: { Args: { p_student_id: string; p_course_id: string }; Returns: string };
       revoke_certificate: { Args: { p_certificate_id: string; p_reason: string }; Returns: undefined };
       verify_certificate: {

@@ -69,7 +69,7 @@ const RowSchema = z.object({
 const InputSchema = z.object({ label: z.string().trim().min(1).max(200), rows: z.array(RowSchema).min(1).max(MAX_BATCH_ROWS) });
 
 /** Step 2: issue every row as a verifiable certificate (all-or-nothing, in one database transaction). */
-export async function issueCertificateBatchAction(label: string, rows: BatchRow[]): Promise<IssueBatchResult> {
+export async function issueCertificateBatchAction(label: string, rows: BatchRow[], templateId?: string | null): Promise<IssueBatchResult> {
   const { supabase, error } = await requireAdmin();
   if (error) return { error };
 
@@ -89,7 +89,12 @@ export async function issueCertificateBatchAction(label: string, rows: BatchRow[
     issued_on: r.issuedOn,
   })) as unknown as Json;
 
-  const { data, error: rpcError } = await supabase.rpc("issue_bulk_certificates", { p_label: parsed.data.label, p_rows: payload });
+  if (templateId && !z.uuid().safeParse(templateId).success) return { error: "generic" };
+  const { data, error: rpcError } = await supabase.rpc("issue_bulk_certificates", {
+    p_label: parsed.data.label,
+    p_rows: payload,
+    ...(templateId ? { p_template_id: templateId } : {}),
+  });
   if (rpcError || !data || data.length === 0) {
     console.error("issueCertificateBatchAction failed", { code: rpcError?.code, message: rpcError?.message });
     return { error: "generic" };

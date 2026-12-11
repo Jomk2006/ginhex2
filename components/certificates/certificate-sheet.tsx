@@ -1,3 +1,6 @@
+import { DesignedCertificateSheet } from "@/components/certificates/designed-certificate-sheet";
+import type { CertificateDesign } from "@/lib/certificates/design";
+
 export interface CertificateSheetProps {
   isAr: boolean;
   name: string;
@@ -11,6 +14,8 @@ export interface CertificateSheetProps {
   qrSvg: string;
   /** DOM id of the sheet (used by the single-certificate PDF/PNG export). Pass null when many sheets share a page. */
   anchorId?: string | null;
+  /** Custom template design. Omit for the classic GENHEX layout. */
+  design?: CertificateDesign | null;
 }
 
 /** Signer printed on every certificate (script-font name + title; no scanned signature image yet). */
@@ -31,6 +36,7 @@ const SIGNER = { name: "Youssef Khairallah", titleEn: "Founder, GENHEX", titleAr
  * Palette only: #FFFFFF #343D46 #00B6BF #374049 #313A43.
  */
 export function CertificateSheet(p: CertificateSheetProps) {
+  if (p.design) return <DesignedCertificateSheet {...p} design={p.design} />;
   const t = {
     title: p.isAr ? "شهادة إتمام" : "Certificate of Completion",
     certifies: p.isAr ? "تشهد منصة GENHEX بأن" : "GENHEX certifies that",

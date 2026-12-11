@@ -8,6 +8,17 @@ import { issueCertificateBatchAction, previewCertificateBatchAction } from "@/ac
 import type { BatchRow } from "@/lib/import/certificate-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CertificateSheet } from "@/components/certificates/certificate-sheet";
+import { sampleSheetProps } from "@/lib/certificates/sample";
+import type { CertificateDesign } from "@/lib/certificates/design";
+import { Link } from "@/i18n/navigation";
+
+export interface TemplateChoice {
+  id: string;
+  name: string;
+  isDefault: boolean;
+  design: CertificateDesign | null;
+}
 
 const ROW_ERRORS = {
   nameMissing: { ar: "الاسم ناقص", en: "Name missing" },
@@ -32,8 +43,9 @@ const ACTION_ERRORS = {
   generic: { ar: "حصل خطأ ولم تُصدر الشهادات. حاول مرة أخرى.", en: "Something went wrong and no certificates were issued. Try again." },
 } as const;
 
-export function BulkCertificates() {
+export function BulkCertificates({ templates, qrSvg }: { templates: TemplateChoice[]; qrSvg: string }) {
   const isAr = useLocale() === "ar";
+  const [templateId, setTemplateId] = useState<string>(templates.find((t) => t.isDefault)?.id ?? templates[0]?.id ?? "");
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<BatchRow[] | null>(null);
@@ -63,7 +75,7 @@ export function BulkCertificates() {
     setError(null);
     const batchLabel = label.trim() || fileName.replace(/\.[^.]+$/, "") || "Batch";
     startIssue(async () => {
-      const res = await issueCertificateBatchAction(batchLabel, rows);
+      const res = await issueCertificateBatchAction(batchLabel, rows, templateId || null);
       if (res.error) setError(L(ACTION_ERRORS[res.error]));
       else if (res.batchId) router.push(`/${isAr ? "ar" : "en"}/print/certificates/${res.batchId}`);
     });
@@ -93,6 +105,34 @@ export function BulkCertificates() {
           ? "الأعمدة (بالعربي أو الإنجليزي): الاسم (أو الاسم بالعربي + Name English)، الدرجة، وبشكل اختياري: الدورة، التاريخ. لو الاسم بلغة واحدة بيظهر في الشهادتين."
           : "Columns (Arabic or English headers): Name (or Arabic name + English name), Score, and optionally Course and Date. A name in only one language is used on both versions."}
       </p>
+
+      {templates.length > 0 && (
+        <fieldset className="mt-4">
+          <legend className="mb-2 flex w-full flex-wrap items-center justify-between gap-2 text-sm font-medium">
+            <span>{isAr ? "اختار شكل الشهادة" : "Choose the certificate design"}</span>
+            <Link href="/app/admin/certificates/templates" className="gx-link text-xs font-normal">
+              {isAr ? "إدارة القوالب ورفع تيمبلت جديد" : "Manage templates & upload a new one"}
+            </Link>
+          </legend>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {templates.map((t) => (
+              <label
+                key={t.id}
+                className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-2 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${templateId === t.id ? "border-primary bg-accent" : "border-border bg-background hover:bg-muted"}`}
+              >
+                <input type="radio" name="template" value={t.id} checked={templateId === t.id} onChange={() => setTemplateId(t.id)} className="sr-only" />
+                <span className="overflow-hidden rounded-md border border-border">
+                  <CertificateSheet {...sampleSheetProps(isAr, qrSvg)} design={t.design} />
+                </span>
+                <span className="flex items-center justify-between gap-2">
+                  <bdi className="truncate font-medium">{t.name}</bdi>
+                  {t.isDefault && <span className="shrink-0 text-xs text-muted-foreground">{isAr ? "الافتراضي" : "Default"}</span>}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <form action={readSheet} className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm sm:col-span-2">

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
+import { getCertificateTemplates, sampleQrSvg } from "@/lib/data/certificate-templates";
 import { BulkCertificates } from "@/components/certificates/bulk-certificates";
 
 export default async function AdminCertificatesPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -25,6 +26,12 @@ export default async function AdminCertificatesPage({ params }: { params: Promis
     return null;
   });
 
+  const templates = await getCertificateTemplates().catch((e) => {
+    console.error("AdminCertificatesPage templates failed", e);
+    return [];
+  });
+  const qrSvg = await sampleQrSvg();
+
   const { data: batches } = await supabase
     .from("certificate_batches")
     .select("id, label, certificate_count, created_at")
@@ -35,6 +42,11 @@ export default async function AdminCertificatesPage({ params }: { params: Promis
     <div className="flex flex-col gap-6">
       <PageHeader
         title={isAr ? "الشهادات" : "Certificates"}
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/app/admin/certificates/templates">{isAr ? "قوالب الشهادات" : "Certificate templates"}</Link>
+          </Button>
+        }
         description={
           isAr
             ? "الأهلية: كل الدروس مكتملة، وتجاوز امتحان معتمد إذا كان مطلوبًا للدورة. الإصدار قرار الأدمن."
@@ -42,7 +54,7 @@ export default async function AdminCertificatesPage({ params }: { params: Promis
         }
       />
 
-      <BulkCertificates />
+      <BulkCertificates templates={templates} qrSvg={qrSvg} />
 
       {batches && batches.length > 0 && (
         <section aria-labelledby="gx-batches" className="rounded-xl border border-border bg-card p-4 shadow-xs">

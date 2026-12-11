@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { localizedUrl } from "@/lib/seo";
 import { Link } from "@/i18n/navigation";
 import { CertificateSheet } from "@/components/certificates/certificate-sheet";
+import { parseDesign } from "@/lib/certificates/design";
 import { CertificateBodyClass } from "@/components/certificates/certificate-body-class";
 import { PrintButton } from "@/components/certificates/print-button";
 
@@ -32,7 +33,7 @@ export default async function PrintBatchPage({ params }: { params: Promise<{ bat
   if (!batch) notFound();
   const { data: certs, error } = await supabase
     .from("certificates")
-    .select("id, certificate_number, verification_slug, holder_name_en, holder_name_ar, course_title_en, course_title_ar, final_score_percent, issued_at, status")
+    .select("id, template_id, certificate_number, verification_slug, holder_name_en, holder_name_ar, course_title_en, course_title_ar, final_score_percent, issued_at, status")
     .eq("batch_id", batchId)
     .order("created_at", { ascending: true })
     .order("certificate_number", { ascending: true });
@@ -40,6 +41,9 @@ export default async function PrintBatchPage({ params }: { params: Promise<{ bat
     console.error("PrintBatchPage failed", error?.code);
     notFound();
   }
+
+  const { data: templates } = await supabase.from("certificate_templates").select("id, design_config");
+  const designs = new Map((templates ?? []).map((t) => [t.id, parseDesign(t.design_config)]));
 
   const sheets = await Promise.all(
     certs.map(async (c) => {
@@ -86,6 +90,7 @@ export default async function PrintBatchPage({ params }: { params: Promise<{ bat
               certificateNumber={c.certificate_number}
               score={c.final_score_percent}
               revoked={c.status === "revoked"}
+              design={designs.get(c.template_id) ?? null}
               verifyUrl={verifyUrl}
               qrSvg={qrSvg}
             />

@@ -22,6 +22,12 @@
   src: url("/fonts/mrs-saint-delafield-latin-400-normal.woff2") format("woff2");
 }
 
+/* Certificate name faces (SIL OFL, self-hosted): Cinzel for Latin names, Amiri as the Arabic partner. */
+@font-face { font-family: "Cinzel"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/cinzel-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cinzel"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/cinzel-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Amiri"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/amiri-arabic-400-normal.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Amiri"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/amiri-arabic-700-normal.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
+
 @theme inline {
   --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -590,3 +596,9 @@ button:not(:disabled):active, a[class*="inline-flex"]:active { transform: scale(
   .gx-batch-sheet { break-after: page; page-break-after: always; height: 210mm; overflow: hidden; }
   .gx-batch-sheet:last-child { break-after: auto; page-break-after: auto; }
 }
+
+/* Certificate template editor: fields on the preview sheet can be grabbed and dragged. */
+.gx-tpl-editor [data-field] { cursor: grab; touch-action: none; outline: 1px dashed transparent; outline-offset: 2px; }
+.gx-tpl-editor [data-field]:hover { outline-color: #00b6bf; }
+.gx-tpl-editor [data-field][data-selected="true"] { outline: 2px solid #00b6bf; }
+.gx-tpl-editor [data-field]:active { cursor: grabbing; }

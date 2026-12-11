@@ -51,3 +51,14 @@ Indexes for 18 unindexed foreign keys and `(select auth.uid())` wrapping in RLS 
 
 ## 11 — re-issue keeps the certificate code
 `11_reissue_keeps_certificate_code.sql`: `issue_certificate` no longer creates a new row after a revoke. A revoked certificate for the same student + course is reinstated (same id, number and verification link; audit action `certificate.reinstated`), an active one is returned unchanged, and only a first issuance creates a new number. Applied live; tested inside a rolled-back transaction (same id/number/slug, status active, row count unchanged, second call idempotent).
+
+## 12 - Custom certificate templates (12_custom_certificate_templates.sql)
+
+* `certificate_templates.design_config` may hold a v1 design (artwork URL + positioned fields: font, size, colour, text).
+  Rows without it keep the classic layout. The app validates every design with zod before rendering.
+* Public storage bucket `certificate-templates` (png/jpeg/webp, 6 MB); only admins can write (policies `cert_tpl_*`).
+  Uploads go through `uploadTemplateArtworkAction`, which re-encodes the image to WebP with sharp.
+* `certificate_design_for_slug(slug)` (anon + authenticated): design of one certificate for the public verify page.
+* `set_default_certificate_template(id)` (admin): the template used for new student certificates.
+* `issue_bulk_certificates(label, rows, template_id default null)`: choose the template per batch.
+* Seeds the "GENHEX Python" template (same JSON as `pythonDesign()` in `lib/certificates/design.ts`).
