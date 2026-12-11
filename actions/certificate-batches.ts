@@ -102,3 +102,26 @@ export async function issueCertificateBatchAction(label: string, rows: BatchRow[
   revalidatePath("/[locale]/app", "layout");
   return { batchId: data[0].batch_id, count: data.length };
 }
+
+export interface DeleteBatchResult {
+  error?: "signInRequired" | "notAdmin" | "invalid" | "labelMismatch" | "generic";
+  deleted?: number;
+}
+
+/** Deletes a whole batch. The caller must repeat the batch label exactly; the database re-checks admin + label. */
+export async function deleteCertificateBatchAction(batchId: string, confirmLabel: string): Promise<DeleteBatchResult> {
+  const { supabase, error } = await requireAdmin();
+  if (error) return { error };
+  if (!z.uuid().safeParse(batchId).success || typeof confirmLabel !== "string" || confirmLabel.length > 200) return { error: "invalid" };
+
+  const { data, error: rpcError } = await supabase.rpc("delete_certificate_batch", {
+    p_batch_id: batchId,
+    p_confirm_label: confirmLabel,
+  });
+  if (rpcError) {
+    console.error("deleteCertificateBatchAction failed", { code: rpcError.code, message: rpcError.message });
+    return { error: rpcError.message.includes("does not match") ? "labelMismatch" : "generic" };
+  }
+  revalidatePath("/[locale]/app", "layout");
+  return { deleted: data ?? 0 };
+}

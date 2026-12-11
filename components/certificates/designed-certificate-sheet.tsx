@@ -83,9 +83,12 @@ export function DesignedCertificateSheet(p: DesignedSheetProps) {
           const k = (font.width ?? 0.6) * (f.upper ? 1.2 : 1) * (f.weight >= 700 ? 1.08 : 1);
           const oneLine = f.maxW / (Math.max(shown.length, 1) * k);
           const twoLines = f.maxW / (Math.ceil(shown.length / 2) * k);
-          // Names always stay on one line (they shrink); titles and extra lines may wrap to two.
-          const wrap = WRAPPABLE.includes(key) && oneLine < f.size * 0.6 && shown.includes(" ");
-          const size = wrap ? Math.max(f.size * 0.45, Math.min(f.size, twoLines)) : Math.max(f.size * 0.35, Math.min(f.size, oneLine));
+          // Titles wrap once they'd drop below 60% of their size; names wrap earlier (below 80%) so a long
+          // name stays big and readable on two lines instead of shrinking to a tiny single line.
+          const wrapBelow = key === "name" ? 0.8 : 0.6;
+          const canWrap = (WRAPPABLE.includes(key) || key === "name") && shown.includes(" ");
+          const wrap = canWrap && oneLine < f.size * wrapBelow;
+          const size = wrap ? Math.max(f.size * 0.55, Math.min(f.size, twoLines)) : Math.max(f.size * 0.35, Math.min(f.size, oneLine));
           const style: CSSProperties = {
             left: `${f.x}%`,
             top: `${f.y}%`,

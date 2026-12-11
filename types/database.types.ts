@@ -747,6 +747,7 @@ export interface Database {
       };
       certificate_design_for_slug: { Args: { p_slug: string }; Returns: Json };
       set_default_certificate_template: { Args: { p_id: string }; Returns: undefined };
+      delete_certificate_batch: { Args: { p_batch_id: string; p_confirm_label: string }; Returns: number };
       issue_certificate: { Args: { p_student_id: string; p_course_id: string }; Returns: string };
       revoke_certificate: { Args: { p_certificate_id: string; p_reason: string }; Returns: undefined };
       verify_certificate: {

@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { getCertificateTemplates, sampleQrSvg } from "@/lib/data/certificate-templates";
 import { BulkCertificates } from "@/components/certificates/bulk-certificates";
+import { BatchDeleteButton } from "@/components/certificates/batch-delete-button";
 
 export default async function AdminCertificatesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -69,7 +70,10 @@ export default async function AdminCertificatesPage({ params }: { params: Promis
                     {new Date(b.created_at).toLocaleDateString(isAr ? "ar-EG" : "en-GB", { dateStyle: "medium" })}
                   </span>
                 </span>
-                <a href={`/${locale}/print/certificates/${b.id}`} className="gx-link">{isAr ? "فتح للطباعة" : "Open to print"}</a>
+                <span className="flex flex-wrap items-center gap-3">
+                  <a href={`/${locale}/print/certificates/${b.id}`} className="gx-link">{isAr ? "فتح للطباعة" : "Open to print"}</a>
+                  <BatchDeleteButton id={b.id} label={b.label} count={b.certificate_count} />
+                </span>
               </li>
             ))}
           </ul>

@@ -62,3 +62,6 @@ Indexes for 18 unindexed foreign keys and `(select auth.uid())` wrapping in RLS 
 * `set_default_certificate_template(id)` (admin): the template used for new student certificates.
 * `issue_bulk_certificates(label, rows, template_id default null)`: choose the template per batch.
 * Seeds the "GENHEX Python" template (same JSON as `pythonDesign()` in `lib/certificates/design.ts`).
+
+## 13. Delete a certificate batch
+`13_delete_certificate_batch.sql` adds `delete_certificate_batch(p_batch_id, p_confirm_label)` (admin only, label must match exactly, audit-logged). Apply after 12.

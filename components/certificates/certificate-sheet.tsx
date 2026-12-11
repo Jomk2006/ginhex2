@@ -48,9 +48,10 @@ export function CertificateSheet(p: CertificateSheetProps) {
   };
   const host = new URL(p.verifyUrl).host;
   // One line always: shrink the type with the text length (roughly 0.6em per character).
-  const fit = (len: number, avail: number, max: number, min: number) =>
-    `${Math.max(min, Math.min(max, avail / (Math.max(len, 1) * 0.6))).toFixed(2)}cqw`;
-  const nameSize = fit(p.name.length, 66, 3.5, 1.7);
+  const fit = (len: number, avail: number, max: number, min: number, em = 0.6) =>
+    `${Math.max(min, Math.min(max, avail / (Math.max(len, 1) * em))).toFixed(2)}cqw`;
+  // Names are mixed-case (~0.52em per character), so they can stay larger than the 0.6em estimate allows.
+  const nameSize = fit(p.name.length, 68, 3.5, 2.2, 0.52);
   const courseSize = fit(p.courseTitle.length, 70, 2.2, 1.3);
   const anchorId = p.anchorId === undefined ? "genhex-certificate" : (p.anchorId ?? undefined);
 
