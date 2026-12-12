@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { clientEnv } from "@/lib/env";
+import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import {
   signInSchema,
   signUpSchema,
@@ -21,6 +22,23 @@ export interface AuthActionState {
 function localePrefix(formData: FormData) {
   const locale = String(formData.get("locale") ?? "en");
   return locale === "ar" ? "/ar" : "/en";
+}
+
+type EmailStatus = "none" | "unconfirmed" | "google" | "confirmed" | "unknown";
+
+/** Server-only lookup (service role). Falls back to "unknown" so callers keep a generic message if it fails. */
+async function emailStatus(email: string): Promise<EmailStatus> {
+  try {
+    const { data, error } = await createServiceRoleClient().rpc("auth_email_status", { p_email: email });
+    if (error) {
+      console.error("auth_email_status failed", { code: error.code });
+      return "unknown";
+    }
+    return data === "none" || data === "unconfirmed" || data === "google" || data === "confirmed" ? data : "unknown";
+  } catch (e) {
+    console.error("auth_email_status unavailable", e instanceof Error ? e.message : e);
+    return "unknown";
+  }
 }
 
 /** Role comes from the profiles table (source of truth); the JWT claim is only a fallback. */
@@ -61,7 +79,21 @@ export async function signInAction(
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error || !data.session) {
-    return { error: "invalidCredentials" };
+    if (error?.status === 429 || error?.code === "over_request_rate_limit") return { error: "tooManyAttempts" };
+    if (error?.code === "email_not_confirmed") return { error: "emailNotConfirmed" };
+    // Tell the visitor exactly what is wrong (no account / not confirmed / Google-only / wrong password).
+    switch (await emailStatus(parsed.data.email)) {
+      case "none":
+        return { error: "noAccount" };
+      case "unconfirmed":
+        return { error: "emailNotConfirmed" };
+      case "google":
+        return { error: "googleAccount" };
+      case "confirmed":
+        return { error: "wrongPassword" };
+      default:
+        return { error: "invalidCredentials" };
+    }
   }
 
   const role = await resolveRole(supabase, data.user?.id, data.session.access_token);
@@ -84,6 +116,24 @@ export async function signUpAction(
   }
 
   const supabase = await createClient();
+
+  // Say clearly what's going on when the email is already known.
+  const status = await emailStatus(parsed.data.email);
+  if (status === "confirmed") return { error: "alreadyRegistered" };
+  if (status === "google") return { error: "googleAccount" };
+  if (status === "unconfirmed") {
+    // Account exists but was never confirmed: send the confirmation link again.
+    const { error: resendError } = await supabase.auth.resend({
+      type: "signup",
+      email: parsed.data.email,
+      options: { emailRedirectTo: `${clientEnv.NEXT_PUBLIC_SITE_URL}/auth/callback` },
+    });
+    if (resendError) {
+      return { error: resendError.status === 429 ? "tooManyAttempts" : "generic" };
+    }
+    return { success: "confirmEmailResent" };
+  }
+
   // full_name_en / full_name_ar are passed as user metadata — the existing
   // Postgres trigger (already live on the schema) reads this metadata to
   // populate the NOT NULL profiles.full_name_en/full_name_ar columns on
@@ -101,8 +151,8 @@ export async function signUpAction(
   });
 
   if (error) {
-    // Neutral on purpose: never reveal whether an email is already registered.
-    if (error.message.toLowerCase().includes("already")) return { success: "confirmEmail" };
+    if (error.message.toLowerCase().includes("already")) return { error: "alreadyRegistered" };
+    if (error.status === 429) return { error: "tooManyAttempts" };
     return { error: "generic" };
   }
 

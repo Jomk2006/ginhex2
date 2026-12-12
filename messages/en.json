@@ -26,7 +26,8 @@
       "passwordHint": "At least 8 characters.",
       "nameHint": "Write it the way you want it printed on your certificates.",
       "emailPlaceholder": "you@example.com",
-      "confirmEmail": "We've sent a confirmation email (if this address can be used). Open the link inside to finish signing up. If it doesn't arrive within a few minutes, check your Spam or Junk folder, since it may have landed there. If you already have an account, just sign in."
+      "confirmEmail": "We've sent a confirmation email. Open the link inside to finish signing up. If it doesn't arrive within a few minutes, check your Spam or Junk folder, since it may have landed there.",
+      "confirmEmailResent": "This email is already registered but not activated yet, so we've sent the confirmation email again. Open the link inside, and check your Spam or Junk folder if you can't find it."
     },
     "resetPassword": {
       "title": "Reset your password",
@@ -44,12 +45,16 @@
       "submit": "Save new password"
     },
     "errors": {
-      "invalidCredentials": "That email or password isn't right. Check them and try again.",
+      "invalidCredentials": "The email or password is incorrect. Check them and try again.",
       "generic": "Something went wrong on our side. Please try again.",
       "weakPassword": "Use at least 8 characters for your password.",
       "passwordMismatch": "The two passwords don't match.",
-      "emailNotConfirmed": "Confirm your email first. We've sent you a link.",
-      "tooManyAttempts": "Too many attempts. Wait a minute, then try again."
+      "emailNotConfirmed": "Your account isn't activated yet. Open the confirmation email we sent you. If you can't find it, check your Spam or Junk folder. If it never arrived, sign up again with the same email and we'll resend it.",
+      "tooManyAttempts": "Too many attempts. Wait a minute, then try again.",
+      "noAccount": "There's no account with this email. If you're new here, create a free account.",
+      "wrongPassword": "Wrong password. Try again, or choose “Forgot password”.",
+      "googleAccount": "This account was created with Google. Sign in with the “Continue with Google” button.",
+      "alreadyRegistered": "There's already an account with this email. Sign in, or use “Forgot password” if you've forgotten it."
     }
   },
   "nav": {

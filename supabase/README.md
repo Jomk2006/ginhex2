@@ -65,3 +65,6 @@ Indexes for 18 unindexed foreign keys and `(select auth.uid())` wrapping in RLS 
 
 ## 13. Delete a certificate batch
 `13_delete_certificate_batch.sql` adds `delete_certificate_batch(p_batch_id, p_confirm_label)` (admin only, label must match exactly, audit-logged). Apply after 12.
+
+## 14. Email status for clear sign-in / sign-up messages
+`14_auth_email_status.sql` adds `auth_email_status(email)` (none | unconfirmed | google | confirmed). Executable by service_role only; used by the server after a failed sign-in and at sign-up.

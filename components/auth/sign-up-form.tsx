@@ -18,14 +18,14 @@ export function SignUpForm() {
   const locale = useLocale();
   const [state, formAction, isPending] = useActionState(signUpAction, initialState);
 
-  if (state.success === "confirmEmail") {
+  if (state.success === "confirmEmail" || state.success === "confirmEmailResent") {
     return (
       <Card>
         <CardHeader>
           <CardTitle as="h1">{t("title")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <Alert variant="success">{t("confirmEmail")}</Alert>
+          <Alert variant="success">{t(state.success === "confirmEmailResent" ? "confirmEmailResent" : "confirmEmail")}</Alert>
         </CardContent>
       </Card>
     );
@@ -41,7 +41,16 @@ export function SignUpForm() {
         <form action={formAction} className="flex flex-col gap-4">
           <input type="hidden" name="locale" value={locale} />
 
-          {state.error && <Alert variant="destructive">{tErrors(state.error as never)}</Alert>}
+          {state.error && (
+            <Alert variant="destructive">
+              <p>{tErrors(state.error as never)}</p>
+              {(state.error === "alreadyRegistered" || state.error === "googleAccount") && (
+                <Link href="/sign-in" className="gx-link mt-2 inline-block font-medium">
+                  {locale === "ar" ? "تسجيل الدخول" : "Sign in"}
+                </Link>
+              )}
+            </Alert>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="fullNameEn">{t("fullNameEn")}</Label>

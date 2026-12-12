@@ -62,7 +62,26 @@ export function SignInForm() {
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="redirect_to" value={searchParams.get("redirect_to") ?? ""} />
 
-          {state.error && <Alert variant="destructive">{tErrors(state.error as never)}</Alert>}
+          {state.error && (
+            <Alert variant="destructive">
+              <p>{tErrors(state.error as never)}</p>
+              {state.error === "noAccount" && (
+                <Link href="/sign-up" className="gx-link mt-2 inline-block font-medium">
+                  {t("signUpLink")}
+                </Link>
+              )}
+              {state.error === "wrongPassword" && (
+                <Link href="/reset-password" className="gx-link mt-2 inline-block font-medium">
+                  {t("forgotPassword")}
+                </Link>
+              )}
+              {state.error === "emailNotConfirmed" && (
+                <Link href="/sign-up" className="gx-link mt-2 inline-block font-medium">
+                  {isAr ? "إعادة إرسال رسالة التأكيد" : "Resend the confirmation email"}
+                </Link>
+              )}
+            </Alert>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="email">{t("email")}</Label>
